@@ -1,0 +1,36 @@
+<svg width="640" height="520" viewBox="0 0 640 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="520" fill="#FFF8E7"/>
+  <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="1.5" fill="#111111" fill-opacity="0.12"/>
+  </pattern>
+  <rect width="640" height="520" fill="url(#dots)"/>
+  <!-- Badge -->
+  <rect x="34" y="30" width="216" height="36" rx="8" fill="#FFBA82" stroke="#111111" stroke-width="3"/>
+  <text x="142" y="54" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="900" fill="#111111">ẢNH MẪU · ĐÓNG GÓI</text>
+  <!-- Box shadow -->
+  <rect x="150" y="128" width="356" height="266" rx="20" fill="#111111"/>
+  <!-- Outer package card -->
+  <rect x="140" y="118" width="356" height="266" rx="20" fill="#FFFFFF" stroke="#111111" stroke-width="4"/>
+  <!-- Top zip strip -->
+  <rect x="140" y="118" width="356" height="52" rx="16" fill="#D9F93B" stroke="#111111" stroke-width="4"/>
+  <text x="318" y="151" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="900" fill="#111111">GACHA CHARM · CHỐNG SỐC</text>
+  <!-- Checklist -->
+  <g transform="translate(182 204)">
+    <rect width="32" height="32" rx="8" fill="#89EB9D" stroke="#111111" stroke-width="3"/>
+    <path d="M9 16L14 21L23 11" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="46" y="22" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="800" fill="#111111">Túi zip + màng bọc khí riêng</text>
+  </g>
+  <g transform="translate(182 258)">
+    <rect width="32" height="32" rx="8" fill="#B89CF6" stroke="#111111" stroke-width="3"/>
+    <path d="M9 16L14 21L23 11" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="46" y="22" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="800" fill="#111111">Có màng bảo vệ chống trầy</text>
+  </g>
+  <g transform="translate(182 312)">
+    <rect width="32" height="32" rx="8" fill="#FF8FB8" stroke="#111111" stroke-width="3"/>
+    <path d="M9 16L14 21L23 11" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="46" y="22" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="800" fill="#111111">Đổi mới miễn phí trong 7 ngày</text>
+  </g>
+  <!-- Footer label -->
+  <rect x="132" y="444" width="376" height="44" rx="10" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+  <text x="320" y="472" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#111111">Giao hàng toàn quốc · Hỗ trợ kiểm tra khi nhận</text>
+</svg>

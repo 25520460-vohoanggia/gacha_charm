@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gacha Charm — Móc khóa Game Gacha &amp; Siêu nhân</title>
+  <meta name="description" content="Gacha Charm chuyên móc khóa acrylic sưu tầm từ Genshin Impact, Honkai: Star Rail, Kamen Rider và Super Sentai.">
+  <meta property="og:title" content="Gacha Charm — Móc khóa nhỏ. Đam mê lớn.">
+  <meta property="og:description" content="Mang nhân vật yêu thích theo bạn, từ Genshin, Honkai đến các đội siêu nhân.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#FFF8E7">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/key.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=16">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#san-pham">Chuyển đến sản phẩm</a>
+
+  <!-- Announcement Bar -->
+  <div class="announcement-bar" role="region" aria-label="Thông báo bộ sưu tập">
+    <div class="announcement-inner">
+      <img class="icon-13" src="assets/icons/spark-dark.svg" width="13" height="13" alt="">
+      <span id="announcementText">BỘ SƯU TẬP MÓC KHÓA GACHA &amp; SIÊU NHÂN</span>
+    </div>
+  </div>
+
+  <!-- Header Navigation -->
+  <header class="site-header" id="trang-chu">
+    <div class="container header-inner">
+      <a class="brand" href="#trang-chu" aria-label="Gacha Charm — Trang chủ">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/icons/key.svg" width="21" height="21" alt="">
+        </span>
+        <span class="brand-name">GACHA CHARM</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Điều hướng chính">
+        <a href="#trang-chu" class="nav-link is-active" data-nav="home">Trang chủ</a>
+        <a href="category.html?cat=all" class="nav-link has-mega" data-mega-trigger="keychains">Móc khóa <span class="nav-caret" aria-hidden="true">▾</span></a>
+        <a href="category.html?cat=all" class="nav-link">Tất cả sản phẩm</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="openSearchBtn" aria-label="Tìm kiếm sản phẩm" aria-haspopup="dialog" aria-controls="searchModal">
+          <img src="assets/icons/search.svg" width="18" height="18" alt="">
+        </button>
+        <button type="button" class="icon-btn orders-btn" id="openOrdersBtn" aria-label="Xem đơn hàng của tôi" aria-haspopup="dialog" aria-controls="ordersDrawer">
+          <img src="assets/icons/orders.svg" width="18" height="18" alt="">
+          <span class="cart-badge orders-badge" id="ordersBadge" hidden>0</span>
+        </button>
+        <button type="button" class="icon-btn bag-btn" id="openCartBtn" aria-label="Mở giỏ hàng" aria-haspopup="dialog" aria-controls="cartDrawer">
+          <img src="assets/icons/bag.svg" width="18" height="18" alt="">
+          <span class="cart-badge" id="cartBadge" hidden>0</span>
+        </button>
+        <button type="button" class="icon-btn account-btn" id="openAccountBtn" aria-label="Tài khoản và sổ địa chỉ" aria-haspopup="dialog" aria-controls="accountDrawer">
+          <img id="accountBtnIcon" src="assets/icons/user.svg" width="18" height="18" alt="">
+          <span class="account-avatar-mini" id="accountBtnAvatar" hidden></span>
+        </button>
+        <a class="icon-btn manager-btn" id="openAdminHeaderBtn" href="admin.html" aria-label="Quản lý cửa hàng" title="Quản lý cửa hàng" hidden>
+          <img src="assets/icons/manager.svg" width="19" height="19" alt="">
+        </a>
+        <button type="button" class="icon-btn menu-btn" id="openMenuBtn" aria-label="Mở menu" aria-expanded="false" aria-controls="mobileMenu">
+          <img src="assets/icons/menu.svg" width="18" height="18" alt="">
+        </button>
+      </div>
+    </div>
+
+    <!-- Nike-style Full-Width Mega Menu -->
+    <div class="mega-menu-panel" id="megaMenuPanel" hidden>
+      <div class="container mega-menu-inner" id="megaMenuInner"></div>
+    </div>
+  </header>
+  <div class="mega-backdrop" id="megaBackdrop" hidden></div>
+
+  <main>
+    <!-- Hero Banner -->
+    <section class="hero-section" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <div class="hero-badge">
+              <img src="assets/icons/spark-dark.svg" width="13" height="13" alt="">
+              <span>DÀNH CHO FAN SƯU TẦM</span>
+            </div>
+            <h1 class="hero-title" id="hero-title">
+              Móc khóa nhỏ.<br>
+              Đam mê lớn.
+            </h1>
+            <p class="hero-subtitle">
+              Mang nhân vật yêu thích theo bạn, từ Genshin, Honkai<br class="desktop-br">
+              đến các đội siêu nhân.
+            </p>
+            <a class="hero-cta" href="#san-pham" id="heroExploreBtn">
+              <span>Khám phá ngay</span>
+              <img src="assets/icons/arrow.svg" width="18" height="18" alt="">
+            </a>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <img class="hero-spark hero-spark-left" src="assets/icons/spark-hero-1.svg" width="26" height="26" alt="">
+            <img class="hero-spark hero-spark-right" src="assets/icons/spark-hero-2.svg" width="32" height="32" alt="">
+            <img class="hero-illustration" src="assets/illustrations/hero-pair.svg" width="556" height="406" alt="Minh họa móc khóa Furina và Gokai Red của Gacha Charm">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Exploration -->
+    <section class="categories-section" id="danh-muc" aria-labelledby="categories-title">
+      <div class="container">
+        <h2 class="categories-title" id="categories-title">Khám phá theo danh mục</h2>
+        <div class="categories-grid" role="tablist" aria-label="Danh mục móc khóa">
+          <button type="button" class="category-card is-active" role="tab" aria-selected="true" data-category="all">
+            <span class="category-icon category-icon-lime" aria-hidden="true">
+              <img src="assets/icons/grid.svg" width="21" height="21" alt="">
+            </span>
+            <span class="category-meta">
+              <span class="category-name">Tất cả</span>
+              <span class="category-desc">Xem toàn bộ móc khóa</span>
+            </span>
+            <img class="category-arrow" src="assets/icons/arrow-up-right.svg" width="17" height="17" alt="">
+          </button>
+
+          <button type="button" class="category-card" role="tab" aria-selected="false" data-category="gacha">
+            <span class="category-icon category-icon-lavender" aria-hidden="true">
+              <img src="assets/icons/spark-cat.svg" width="21" height="21" alt="">
+            </span>
+            <span class="category-meta">
+              <span class="category-name">Game Gacha</span>
+              <span class="category-desc">Genshin Impact, Honkai…</span>
+            </span>
+            <img class="category-arrow" src="assets/icons/arrow-up-right.svg" width="17" height="17" alt="">
+          </button>
+
+          <button type="button" class="category-card" role="tab" aria-selected="false" data-category="hero">
+            <span class="category-icon category-icon-pink" aria-hidden="true">
+              <img src="assets/icons/shield.svg" width="21" height="21" alt="">
+            </span>
+            <span class="category-meta">
+              <span class="category-name">Siêu nhân</span>
+              <span class="category-desc">Kamen Rider, Super Sentai…</span>
+            </span>
+            <img class="category-arrow" src="assets/icons/arrow-up-right.svg" width="17" height="17" alt="">
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Products -->
+    <section class="products-section" id="san-pham" aria-labelledby="products-title">
+      <div class="container">
+        <div class="products-header">
+          <div class="products-heading">
+            <p class="products-eyebrow">GÓC SƯU TẦM</p>
+            <h2 class="products-title" id="products-title">Sản phẩm nổi bật</h2>
+          </div>
+
+          <div class="sort-control" id="sortControl">
+            <button type="button" class="sort-trigger" id="sortTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="sortMenu">
+              <span id="sortLabel">Nổi bật</span>
+              <img src="assets/icons/sort.svg" width="16" height="16" alt="">
+            </button>
+            <ul class="sort-menu" id="sortMenu" role="listbox" aria-label="Sắp xếp sản phẩm" hidden>
+              <li><button type="button" role="option" aria-selected="true" data-sort="featured">Nổi bật</button></li>
+              <li><button type="button" role="option" aria-selected="false" data-sort="newest">Mới nhất</button></li>
+              <li><button type="button" role="option" aria-selected="false" data-sort="price-asc">Giá thấp đến cao</button></li>
+              <li><button type="button" role="option" aria-selected="false" data-sort="price-desc">Giá cao đến thấp</button></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Optional Catalog Toolbar (revealed when clicking "Xem tất cả sản phẩm" or filtering) -->
+        <div class="catalog-toolbar" id="catalogToolbar" hidden>
+          <div class="toolbar-chips">
+            <button type="button" class="chip is-active" data-filter-chip="all">Tất cả (<span id="countAll">4</span>)</button>
+            <button type="button" class="chip" data-filter-chip="gacha">Game Gacha (<span id="countGacha">2</span>)</button>
+            <button type="button" class="chip" data-filter-chip="hero">Siêu nhân (<span id="countHero">2</span>)</button>
+            <button type="button" class="chip" data-filter-chip="wishlist">Yêu thích (<span id="countWishlist">0</span>)</button>
+          </div>
+          <p class="toolbar-status" id="toolbarStatus">Đang hiển thị 4 sản phẩm</p>
+        </div>
+        <div class="active-topic-bar" id="activeTopicBar" hidden>
+          <span id="activeTopicText"></span>
+          <button type="button" class="btn-outline btn-sm" id="clearTopicBtn">Bỏ lọc chủ đề ×</button>
+        </div>
+
+        <div class="products-grid" id="productsGrid" aria-live="polite">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <div class="products-empty" id="productsEmpty" hidden>
+          <p class="empty-title">Chưa có mẫu móc khóa phù hợp</p>
+          <p class="empty-desc">Thử đổi danh mục hoặc bỏ lọc yêu thích để xem toàn bộ bộ sưu tập.</p>
+          <button type="button" class="btn-outline" id="resetFilterBtn">Xem toàn bộ sản phẩm</button>
+        </div>
+
+        <div class="products-footer">
+          <button type="button" class="view-all-btn" id="viewAllBtn">
+            <span id="viewAllLabel">Xem tất cả sản phẩm</span>
+            <img src="assets/icons/arrow.svg" width="18" height="18" alt="">
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <a class="brand" href="#trang-chu" aria-label="Gacha Charm — Về đầu trang">
+          <span class="brand-mark" aria-hidden="true">
+            <img src="assets/icons/key.svg" width="21" height="21" alt="">
+          </span>
+          <span class="brand-name">GACHA CHARM</span>
+        </a>
+
+        <p class="footer-tagline">Móc khóa cho người mê sưu tầm.</p>
+
+        <nav class="footer-links" aria-label="Liên kết hỗ trợ">
+          <button type="button" class="footer-link-btn" data-info="shipping">Vận chuyển</button>
+          <button type="button" class="footer-link-btn" data-info="returns">Đổi trả</button>
+          <button type="button" class="footer-link-btn" data-info="contact">Liên hệ</button>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <p class="copyright">&copy; 2026 Gacha Charm</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="overlay" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Menu điều hướng" hidden>
+    <div class="drawer drawer-right mobile-nav-drawer">
+      <div class="drawer-header">
+        <span class="drawer-title">Gacha Charm</span>
+        <button type="button" class="close-btn" data-close="mobileMenu" aria-label="Đóng menu">&times;</button>
+      </div>
+      <nav class="mobile-nav-links" aria-label="Điều hướng di động">
+        <a href="#trang-chu" class="mobile-link" data-mobile-nav="home">Trang chủ</a>
+        <div class="mobile-mega-host" id="mobileMegaMenu"></div>
+        <a href="category.html?cat=all" class="mobile-link">Tất cả sản phẩm</a>
+        <button type="button" class="mobile-link mobile-link-btn" id="mobileWishlistBtn">Danh sách yêu thích</button>
+        <button type="button" class="mobile-link mobile-link-btn" id="mobileAccountBtn">Tài khoản &amp; Địa chỉ</button>
+        <button type="button" class="mobile-link mobile-link-btn" id="mobileOrdersBtn">Đơn hàng của tôi (<span id="mobileOrdersCount">0</span>)</button>
+        <button type="button" class="mobile-link mobile-link-btn" id="mobileCartBtn">Giỏ hàng (<span id="mobileCartCount">0</span>)</button>
+        <a href="admin.html" class="mobile-link mobile-admin-link" id="mobileAdminBtn" hidden>
+          <span class="mobile-admin-icon" aria-hidden="true">
+            <img src="assets/icons/manager.svg" width="18" height="18" alt="">
+          </span>
+          <span class="mobile-admin-label">Quản lý cửa hàng</span>
+          <span class="admin-role-badge" id="mobileAdminRoleBadge">Quản lý chính</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Search Modal -->
+  <div class="overlay overlay-top" id="searchModal" role="dialog" aria-modal="true" aria-label="Tìm kiếm móc khóa" hidden>
+    <div class="modal search-modal">
+      <div class="search-input-row">
+        <img src="assets/icons/search.svg" width="18" height="18" alt="">
+        <input type="search" id="searchInput" placeholder="Tìm theo tên nhân vật hoặc series (Furina, Kafka, Rider…)" autocomplete="off" aria-label="Từ khóa tìm kiếm">
+        <button type="button" class="close-btn" data-close="searchModal" aria-label="Đóng tìm kiếm">&times;</button>
+      </div>
+      <div class="search-results" id="searchResults" aria-live="polite">
+        <!-- Populated by app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Quick-View Modal -->
+  <div class="overlay" id="productModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
+    <div class="modal product-modal">
+      <button type="button" class="close-btn modal-float-close" data-close="productModal" aria-label="Đóng chi tiết sản phẩm">&times;</button>
+      <div class="pm-media" id="pmMedia">
+        <img id="pmImg" src="assets/illustrations/furina.svg" width="306" height="254" alt="">
+        <span class="product-badge pm-badge" id="pmBadge" hidden></span>
+      </div>
+      <div class="pm-body">
+        <p class="product-series" id="pmSeries"></p>
+        <h3 class="pm-title" id="pmTitle"></h3>
+        <p class="pm-price" id="pmPrice"></p>
+        <p class="pm-desc" id="pmDesc"></p>
+        <ul class="pm-specs" id="pmSpecs"></ul>
+        <div class="pm-actions">
+          <div class="qty-picker" aria-label="Số lượng">
+            <button type="button" class="qty-btn" id="pmQtyMinus" aria-label="Giảm số lượng">−</button>
+            <span id="pmQtyValue">1</span>
+            <button type="button" class="qty-btn" id="pmQtyPlus" aria-label="Tăng số lượng">+</button>
+          </div>
+          <button type="button" class="btn-lime pm-add-btn" id="pmAddBtn">Thêm vào giỏ hàng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shopping Cart Drawer (locked backdrop: only closes via X button) -->
+  <div class="overlay" id="cartDrawer" data-lock-backdrop="true" role="dialog" aria-modal="true" aria-labelledby="cartTitle" hidden>
+    <div class="drawer drawer-right cart-drawer" id="cartDrawerPanel">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="cartTitle">Giỏ hàng (<span id="cartHeaderCount">0</span>)</h2>
+        <button type="button" class="close-btn" data-close="cartDrawer" aria-label="Đóng giỏ hàng">&times;</button>
+      </div>
+
+      <div class="cart-body" id="cartBody">
+        <!-- Rendered by app.js -->
+      </div>
+
+      <form class="checkout-form" id="checkoutForm" hidden novalidate>
+        <h3 class="checkout-heading">Thông tin nhận hàng</h3>
+
+        <div class="saved-addr-picker" id="savedAddrPicker">
+          <div class="saved-addr-head">
+            <span>Địa chỉ đã lưu</span>
+            <button type="button" class="link-accent-btn" id="manageAddressesFromCheckoutBtn">Quản lý sổ địa chỉ</button>
+          </div>
+          <div class="saved-addr-list" id="checkoutAddressList"></div>
+        </div>
+
+        <label class="field">
+          <span>Họ và tên</span>
+          <input type="text" name="fullName" placeholder="Nguyễn Minh Anh" required>
+          <small class="field-error" data-error="fullName"></small>
+        </label>
+        <label class="field">
+          <span>Số điện thoại</span>
+          <input type="tel" name="phone" placeholder="09xx xxx xxx" required>
+          <small class="field-error" data-error="phone"></small>
+        </label>
+        <div class="field">
+          <span>Tỉnh / Thành phố</span>
+          <div class="combo" data-combo="checkout-province">
+            <input type="text" class="combo-input" id="checkoutProvinceInput" name="province" placeholder="Tìm hoặc chọn tỉnh / thành phố" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
+            <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách tỉnh thành">▾</button>
+            <ul class="combo-list" role="listbox" hidden></ul>
+          </div>
+          <small class="field-error" data-error="province"></small>
+        </div>
+        <div class="field">
+          <span>Xã / Phường</span>
+          <div class="combo" data-combo="checkout-ward">
+            <input type="text" class="combo-input" id="checkoutWardInput" name="ward" placeholder="Chọn tỉnh / thành phố trước" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" disabled>
+            <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách xã phường" disabled>▾</button>
+            <ul class="combo-list" role="listbox" hidden></ul>
+          </div>
+          <small class="field-error" data-error="ward"></small>
+        </div>
+        <label class="field">
+          <span>Thêm</span>
+          <input type="text" name="detail" id="checkoutDetailInput" placeholder="số nhà , đường / vị trí gần điểm nhận hàng" required>
+          <small class="field-error" data-error="detail"></small>
+        </label>
+        <label class="checkbox-field" id="saveAddressCheckboxWrap">
+          <input type="checkbox" name="saveAddress" id="saveAddressOnCheckout" checked>
+          <span>Lưu địa chỉ này vào sổ địa chỉ để dùng lần sau</span>
+        </label>
+        <p class="checkout-note" id="guestAddressHint" hidden>Đăng nhập tài khoản Google để lưu và chọn lại địa chỉ nhận hàng.</p>
+        <p class="checkout-note">Đơn đặt hàng ở chế độ xem trước (không thu tiền thật).</p>
+        <div class="checkout-actions">
+          <button type="button" class="btn-outline" id="backToCartBtn">Quay lại giỏ</button>
+          <button type="submit" class="btn-lime">Xác nhận đặt hàng</button>
+        </div>
+      </form>
+
+      <div class="order-success" id="orderSuccess" hidden>
+        <div class="success-icon" aria-hidden="true">✓</div>
+        <h3>Đã xác nhận đặt hàng</h3>
+        <p class="order-success-code" id="orderSuccessCode"></p>
+        <p id="orderSuccessText"></p>
+        <div class="order-success-actions">
+          <button type="button" class="btn-lime full-width" id="viewPlacedOrdersBtn">Xem đơn hàng đã đặt</button>
+          <button type="button" class="btn-outline full-width" data-close="cartDrawer">Tiếp tục mua sắm</button>
+        </div>
+      </div>
+
+      <div class="cart-footer" id="cartFooter">
+        <div class="shipping-progress" id="shippingProgress"></div>
+        <div class="cart-total-row">
+          <span>Tạm tính</span>
+          <strong id="cartSubtotal">0₫</strong>
+        </div>
+        <div class="cart-total-row muted-row">
+          <span>Phí vận chuyển</span>
+          <span id="cartShipping">25.000₫</span>
+        </div>
+        <div class="cart-total-row grand-total">
+          <span>Tổng cộng</span>
+          <strong id="cartTotal">0₫</strong>
+        </div>
+        <button type="button" class="btn-lime full-width" id="checkoutBtn">Tiến hành đặt hàng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account & Saved Addresses Drawer -->
+  <div class="overlay" id="accountDrawer" role="dialog" aria-modal="true" aria-labelledby="accountTitle" hidden>
+    <div class="drawer drawer-right account-drawer">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="accountTitle">Tài khoản &amp; Địa chỉ</h2>
+        <button type="button" class="close-btn" data-close="accountDrawer" aria-label="Đóng tài khoản">&times;</button>
+      </div>
+
+      <div class="account-body">
+        <!-- Google Account Section -->
+        <section class="account-section" aria-label="Đăng nhập tài khoản Google">
+          <div id="accountSignedOutView">
+            <button type="button" class="google-hero-card" id="googleSignInBtn" aria-label="Đăng nhập bằng tài khoản Google">
+              <span class="google-hero-icon" aria-hidden="true">
+                <img src="assets/icons/google.svg" width="34" height="34" alt="">
+              </span>
+              <span class="google-hero-copy">
+                <strong>Đăng nhập bằng Google</strong>
+                <span>Bấm vào đây để đăng nhập và đồng bộ sổ địa chỉ trên Gacha Charm.</span>
+              </span>
+            </button>
+
+            <form class="google-preview-form" id="googlePreviewForm" hidden novalidate>
+              <p class="preview-oauth-note">
+                Chưa gắn <code>GOOGLE_CLIENT_ID</code> OAuth thật. Bạn có thể nhập email Google để kiểm thử luồng tài khoản cục bộ ngay trên máy.
+              </p>
+              <label class="field">
+                <span>Tên hiển thị</span>
+                <input type="text" name="displayName" placeholder="Nguyễn Minh Anh" required>
+                <small class="field-error" data-auth-error="displayName"></small>
+              </label>
+              <label class="field">
+                <span>Email Google</span>
+                <input type="email" name="email" placeholder="ban@gmail.com" required>
+                <small class="field-error" data-auth-error="email"></small>
+              </label>
+              <div class="checkout-actions">
+                <button type="button" class="btn-outline" id="cancelGooglePreviewBtn">Hủy</button>
+                <button type="submit" class="btn-lime">Xác nhận đăng nhập</button>
+              </div>
+            </form>
+
+            <p class="auth-status-note" id="authConfigNote"></p>
+          </div>
+
+          <div id="accountSignedInView" hidden>
+            <div class="profile-card">
+              <div class="profile-avatar" id="profileAvatar"></div>
+              <div class="profile-meta">
+                <strong id="profileName"></strong>
+                <span id="profileEmail"></span>
+                <span class="auth-badge" id="profileAuthBadge"></span>
+              </div>
+              <button type="button" class="btn-outline btn-sm" id="signOutBtn">Đăng xuất</button>
+            </div>
+          </div>
+
+          <a class="admin-entry-btn" id="openAdminAccountBtn" href="admin.html" hidden>
+            <span class="admin-entry-icon" aria-hidden="true">
+              <img src="assets/icons/manager.svg" width="22" height="22" alt="">
+            </span>
+            <span class="admin-entry-copy">
+              <span class="admin-entry-title-row">
+                <strong>Quản lý cửa hàng</strong>
+                <span class="admin-role-badge" id="adminRoleBadge">Quản lý chính</span>
+              </span>
+              <span class="admin-entry-sub">Mở trang quản lý sản phẩm, đơn hàng &amp; cài đặt</span>
+            </span>
+            <span class="admin-entry-arrow" aria-hidden="true">→</span>
+          </a>
+        </section>
+
+        <!-- Saved Addresses Book -->
+        <section class="account-section address-book-section" aria-label="Sổ địa chỉ nhận hàng">
+          <div class="section-row-head">
+            <h3>Sổ địa chỉ nhận hàng (<span id="addressCount">0</span>)</h3>
+            <button type="button" class="btn-lime btn-sm" id="toggleAddAddressBtn">+ Thêm địa chỉ</button>
+          </div>
+
+          <form class="address-form" id="addressForm" hidden novalidate>
+            <div class="field">
+              <span>Nhãn gợi nhớ</span>
+              <div class="label-pills" role="group" aria-label="Chọn nhãn địa chỉ">
+                <button type="button" class="label-pill is-active" data-addr-label="Nhà riêng">Nhà riêng</button>
+                <button type="button" class="label-pill" data-addr-label="Công ty">Công ty</button>
+                <button type="button" class="label-pill" data-addr-label="Khác">Khác</button>
+              </div>
+              <input type="hidden" name="label" value="Nhà riêng">
+            </div>
+            <label class="field">
+              <span>Họ và tên người nhận</span>
+              <input type="text" name="fullName" placeholder="Nguyễn Minh Anh" required>
+              <small class="field-error" data-addr-error="fullName"></small>
+            </label>
+            <label class="field">
+              <span>Số điện thoại</span>
+              <input type="tel" name="phone" placeholder="09xx xxx xxx" required>
+              <small class="field-error" data-addr-error="phone"></small>
+            </label>
+            <div class="field">
+              <span>Tỉnh / Thành phố</span>
+              <div class="combo" data-combo="addr-province">
+                <input type="text" class="combo-input" id="addrProvinceInput" name="province" placeholder="Tìm hoặc chọn tỉnh / thành phố" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
+                <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách tỉnh thành">▾</button>
+                <ul class="combo-list" role="listbox" hidden></ul>
+              </div>
+              <small class="field-error" data-addr-error="province"></small>
+            </div>
+            <div class="field">
+              <span>Xã / Phường</span>
+              <div class="combo" data-combo="addr-ward">
+                <input type="text" class="combo-input" id="addrWardInput" name="ward" placeholder="Chọn tỉnh / thành phố trước" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" disabled>
+                <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách xã phường" disabled>▾</button>
+                <ul class="combo-list" role="listbox" hidden></ul>
+              </div>
+              <small class="field-error" data-addr-error="ward"></small>
+            </div>
+            <label class="field">
+              <span>Thêm</span>
+              <input type="text" name="detail" id="addrDetailInput" placeholder="số nhà , đường / vị trí gần điểm nhận hàng" required>
+              <small class="field-error" data-addr-error="detail"></small>
+            </label>
+            <label class="checkbox-field">
+              <input type="checkbox" name="isDefault" checked>
+              <span>Đặt làm địa chỉ nhận hàng mặc định</span>
+            </label>
+            <div class="checkout-actions">
+              <button type="button" class="btn-outline" id="cancelAddressFormBtn">Hủy</button>
+              <button type="submit" class="btn-lime">Lưu địa chỉ</button>
+            </div>
+          </form>
+
+          <div class="address-list" id="addressList" aria-live="polite">
+            <!-- Rendered by app.js -->
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orders Tracking Drawer -->
+  <div class="overlay" id="ordersDrawer" role="dialog" aria-modal="true" aria-labelledby="ordersTitle" hidden>
+    <div class="drawer drawer-right orders-drawer">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="ordersTitle">Đơn hàng của tôi</h2>
+        <button type="button" class="close-btn" data-close="ordersDrawer" aria-label="Đóng đơn hàng">&times;</button>
+      </div>
+
+      <div class="orders-tabs" role="tablist" aria-label="Phân loại đơn hàng">
+        <button type="button" class="orders-tab is-active" role="tab" aria-selected="true" data-orders-tab="placed">
+          Đơn đã đặt <span class="orders-tab-count" id="placedOrdersCount">0</span>
+        </button>
+        <button type="button" class="orders-tab" role="tab" aria-selected="false" data-orders-tab="delivered">
+          Đã giao <span class="orders-tab-count" id="deliveredOrdersCount">0</span>
+        </button>
+      </div>
+
+      <div class="orders-body" id="ordersBody" aria-live="polite">
+        <!-- Rendered by app.js -->
+      </div>
+
+      <div class="orders-footer">
+        <p class="orders-note">Cập nhật trạng thái đơn hàng trực tiếp để mô phỏng luồng vận chuyển (dữ liệu lưu trên trình duyệt).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Support Info Modal -->
+  <div class="overlay" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle" hidden>
+    <div class="modal info-modal">
+      <div class="drawer-header">
+        <h3 class="drawer-title" id="infoTitle">Thông tin</h3>
+        <button type="button" class="close-btn" data-close="infoModal" aria-label="Đóng cửa sổ">&times;</button>
+      </div>
+      <div class="info-body" id="infoBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="shared.js?v=3" defer></script>
+  <script src="app.js?v=12" defer></script>
+  <script src="megamenu.js?v=2" defer></script>
+</body>
+</html>

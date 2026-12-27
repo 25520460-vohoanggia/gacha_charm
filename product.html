@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chi tiết sản phẩm — Gacha Charm</title>
+  <meta name="description" content="Xem ảnh chi tiết, video xem trước, chọn màu móc khóa và số lượng tại Gacha Charm.">
+  <meta name="theme-color" content="#FFF8E7">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/key.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=16">
+</head>
+<body>
+  <a class="skip-link" href="#pdMain">Chuyển đến chi tiết sản phẩm</a>
+
+  <!-- Announcement Bar -->
+  <div class="announcement-bar" role="region" aria-label="Thông báo bộ sưu tập">
+    <div class="announcement-inner">
+      <img class="icon-13" src="assets/icons/spark-dark.svg" width="13" height="13" alt="">
+      <span id="announcementText">BỘ SƯU TẬP MÓC KHÓA GACHA &amp; SIÊU NHÂN</span>
+    </div>
+  </div>
+
+  <!-- Header Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="Gacha Charm — Trang chủ">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/icons/key.svg" width="21" height="21" alt="">
+        </span>
+        <span class="brand-name">GACHA CHARM</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Điều hướng chính">
+        <a href="index.html" class="nav-link">Trang chủ</a>
+        <a href="category.html?cat=all" class="nav-link has-mega" data-mega-trigger="keychains">Móc khóa <span class="nav-caret" aria-hidden="true">▾</span></a>
+        <a href="category.html?cat=all" class="nav-link">Tất cả sản phẩm</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="icon-btn" href="index.html?open=search" aria-label="Tìm kiếm sản phẩm">
+          <img src="assets/icons/search.svg" width="18" height="18" alt="">
+        </a>
+        <a class="icon-btn orders-btn" href="index.html?open=orders" aria-label="Xem đơn hàng của tôi">
+          <img src="assets/icons/orders.svg" width="18" height="18" alt="">
+          <span class="cart-badge orders-badge" id="ordersBadge" hidden>0</span>
+        </a>
+        <a class="icon-btn bag-btn" href="index.html?open=cart" aria-label="Mở giỏ hàng">
+          <img src="assets/icons/bag.svg" width="18" height="18" alt="">
+          <span class="cart-badge" id="cartBadge" hidden>0</span>
+        </a>
+        <a class="icon-btn account-btn" href="index.html?open=account" aria-label="Tài khoản và sổ địa chỉ">
+          <img id="accountBtnIcon" src="assets/icons/user.svg" width="18" height="18" alt="">
+          <span class="account-avatar-mini" id="accountBtnAvatar" hidden></span>
+        </a>
+        <a class="icon-btn manager-btn" id="openAdminHeaderBtn" href="admin.html" aria-label="Quản lý cửa hàng" title="Quản lý cửa hàng" hidden>
+          <img src="assets/icons/manager.svg" width="19" height="19" alt="">
+        </a>
+      </div>
+    </div>
+
+    <!-- Nike-style Full-Width Mega Menu -->
+    <div class="mega-menu-panel" id="megaMenuPanel" hidden>
+      <div class="container mega-menu-inner" id="megaMenuInner"></div>
+    </div>
+  </header>
+  <div class="mega-backdrop" id="megaBackdrop" hidden></div>
+
+  <main class="product-page-main" id="pdMain">
+    <div class="container">
+      <!-- Breadcrumb (desktop) / Back Arrow (mobile) -->
+      <nav class="pd-breadcrumb" aria-label="Đường dẫn trang">
+        <a href="index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <a href="index.html#san-pham" id="pdBreadcrumbCat">Sản phẩm</a>
+        <span aria-hidden="true">/</span>
+        <span id="pdBreadcrumbName" aria-current="page">Đang tải…</span>
+      </nav>
+      <div class="pd-mobile-back-wrap">
+        <button type="button" class="pd-mobile-back" id="pdMobileBackBtn" aria-label="Quay lại trang trước">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M15.5 10H4.5M4.5 10L9.5 5M4.5 10L9.5 15" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Not Found State -->
+      <section class="pd-not-found" id="pdNotFound" hidden>
+        <h1>Không tìm thấy sản phẩm</h1>
+        <p>Mẫu móc khóa này có thể đã được ẩn, xóa hoặc đường dẫn không hợp lệ.</p>
+        <a class="btn-lime" href="index.html#san-pham">← Quay lại cửa hàng</a>
+      </section>
+
+      <!-- Product Detail Layout -->
+      <section class="pd-layout" id="pdLayout" hidden>
+        <!-- Left: Gallery + Video -->
+        <div class="pd-gallery" aria-label="Thư viện ảnh và video sản phẩm">
+          <div class="pd-stage-wrap">
+            <div class="pd-stage" id="pdStage">
+              <div class="pd-stage-content" id="pdStageContent"></div>
+              <span class="product-badge pd-stage-badge" id="pdStageBadge" hidden></span>
+              <span class="pd-counter" id="pdCounter">1 / 1</span>
+              <button type="button" class="pd-zoom-btn" id="pdZoomBtn" aria-label="Phóng to ảnh">⤢</button>
+              <button type="button" class="pd-nav-btn pd-nav-prev" id="pdPrevBtn" aria-label="Xem ảnh trước">‹</button>
+              <button type="button" class="pd-nav-btn pd-nav-next" id="pdNextBtn" aria-label="Xem ảnh tiếp theo">›</button>
+            </div>
+          </div>
+
+          <div class="pd-thumbs" id="pdThumbs" role="tablist" aria-label="Chọn ảnh hoặc video xem trước"></div>
+          <p class="pd-gallery-hint" id="pdGalleryHint">Bấm mũi tên ‹ › hoặc chọn ảnh thu nhỏ bên dưới để xem từng trang.</p>
+        </div>
+
+        <!-- Right: Product Info & Order Controls -->
+        <div class="pd-info">
+          <div class="pd-top-row">
+            <p class="product-series" id="pdSeries"></p>
+            <button type="button" class="heart-btn pd-wish-btn" id="pdWishBtn" aria-pressed="false" aria-label="Yêu thích sản phẩm">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <path d="M9 15.2L7.9 14.2C4.05 10.7 1.5 8.4 1.5 5.6C1.5 3.3 3.3 1.5 5.6 1.5C6.9 1.5 8.15 2.1 9 3.05C9.85 2.1 11.1 1.5 12.4 1.5C14.7 1.5 16.5 3.3 16.5 5.6C16.5 8.4 13.95 10.7 10.1 14.2L9 15.2Z" stroke="#111111" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <h1 class="pd-title" id="pdTitle"></h1>
+
+          <div class="pd-price-row">
+            <p class="pd-price" id="pdPrice"></p>
+            <span class="pd-stock-pill" id="pdStockPill"></span>
+          </div>
+
+          <p class="pd-desc" id="pdDesc"></p>
+
+          <!-- Optional Color Selector (ONLY shown when product has >= 2 colors) -->
+          <div class="pd-option-block" id="pdColorBlock" hidden>
+            <div class="pd-option-label">
+              <span>Màu sắc móc khóa:</span>
+              <strong id="pdSelectedColorLabel"></strong>
+            </div>
+            <div class="pd-color-grid" id="pdColorGrid" role="radiogroup" aria-label="Chọn màu sắc móc khóa"></div>
+          </div>
+
+          <!-- Quantity Selector -->
+          <div class="pd-option-block">
+            <div class="pd-option-label">
+              <label for="pdQtyInput">Số lượng:</label>
+              <span class="pd-in-cart-note" id="pdInCartNote" hidden></span>
+            </div>
+            <div class="pd-qty-row">
+              <div class="qty-picker pd-qty-picker" aria-label="Chọn số lượng đặt mua">
+                <button type="button" class="qty-btn" id="pdQtyMinus" aria-label="Giảm số lượng">−</button>
+                <input type="number" id="pdQtyInput" class="pd-qty-input" value="1" min="1" inputmode="numeric" aria-label="Số lượng sản phẩm">
+                <button type="button" class="qty-btn" id="pdQtyPlus" aria-label="Tăng số lượng">+</button>
+              </div>
+              <div class="pd-subtotal">
+                <span>Tạm tính</span>
+                <strong id="pdSubtotal">0₫</strong>
+              </div>
+            </div>
+            <p class="pd-stock-alert" id="pdStockAlert" role="alert" hidden></p>
+          </div>
+
+          <!-- CTAs -->
+          <div class="pd-cta-row">
+            <button type="button" class="btn-lime pd-add-btn" id="pdAddBtn">Thêm vào giỏ hàng</button>
+            <button type="button" class="btn-outline pd-buy-btn" id="pdBuyNowBtn">Mua ngay</button>
+          </div>
+
+          <div class="pd-specs-card">
+            <h2>Thông tin sản phẩm</h2>
+            <ul class="pm-specs" id="pdSpecs"></ul>
+          </div>
+
+          <div class="pd-policy-box" id="pdPolicyBox">
+            <div><strong>Vận chuyển:</strong> <span id="pdShippingInfo">Đồng giá 25.000₫ toàn quốc</span></div>
+            <div><strong>Đổi trả:</strong> Hỗ trợ đổi mới trong 7 ngày nếu lỗi in ấn hoặc nứt vỡ.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Related Products -->
+      <section class="pd-related" id="pdRelatedSection" hidden aria-labelledby="pdRelatedTitle">
+        <div class="pd-related-head">
+          <h2 id="pdRelatedTitle">Có thể bạn cũng thích</h2>
+          <a href="category.html?cat=all" class="link-accent-btn">Xem tất cả →</a>
+        </div>
+        <div class="products-grid" id="pdRelatedGrid"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <a class="brand" href="index.html" aria-label="Gacha Charm — Trang chủ">
+          <span class="brand-mark" aria-hidden="true">
+            <img src="assets/icons/key.svg" width="21" height="21" alt="">
+          </span>
+          <span class="brand-name">GACHA CHARM</span>
+        </a>
+        <p class="footer-tagline">Móc khóa cho người mê sưu tầm.</p>
+        <nav class="footer-links" aria-label="Liên kết hỗ trợ">
+          <a class="footer-link-btn" href="index.html?open=orders">Đơn hàng</a>
+          <a class="footer-link-btn" href="index.html?open=cart">Giỏ hàng</a>
+          <a class="footer-link-btn" href="index.html?open=account">Tài khoản</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p class="copyright">&copy; 2026 Gacha Charm</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Image Zoom Lightbox -->
+  <div class="overlay" id="pdLightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to" hidden>
+    <div class="modal pd-lightbox-modal">
+      <button type="button" class="close-btn modal-float-close" id="pdLightboxClose" aria-label="Đóng ảnh phóng to">&times;</button>
+      <div class="pd-lightbox-stage" id="pdLightboxStage">
+        <img id="pdLightboxImg" src="" alt="">
+      </div>
+      <div class="pd-lightbox-bar">
+        <button type="button" class="btn-outline btn-sm" id="pdLightboxPrev">‹ Ảnh trước</button>
+        <span id="pdLightboxCounter"></span>
+        <button type="button" class="btn-outline btn-sm" id="pdLightboxNext">Ảnh sau ›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Region -->
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="shared.js?v=3" defer></script>
+  <script src="product.js?v=4" defer></script>
+  <script src="megamenu.js?v=2" defer></script>
+</body>
+</html>

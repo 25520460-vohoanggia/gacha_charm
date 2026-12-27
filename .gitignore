@@ -1,0 +1,18 @@
+# Local unrelated files
+blender/
+AGENTS.md
+
+# Verification & temporary artifacts
+.playwright-mcp/
+.verify-*.png
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+client_secret*.json
+
+# OS / Editor
+Thumbs.db
+.DS_Store
+desktop.ini

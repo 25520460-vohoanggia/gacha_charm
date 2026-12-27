@@ -1,0 +1,32 @@
+<svg width="640" height="520" viewBox="0 0 640 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="520" fill="#FFF8E7"/>
+  <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="1.5" fill="#111111" fill-opacity="0.12"/>
+  </pattern>
+  <rect width="640" height="520" fill="url(#dots)"/>
+  <!-- Card badge -->
+  <rect x="34" y="30" width="212" height="36" rx="8" fill="#D9F93B" stroke="#111111" stroke-width="3"/>
+  <text x="140" y="54" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="900" fill="#111111">ẢNH MẪU · CHẤT LIỆU</text>
+  <!-- Hard shadow -->
+  <rect x="190" y="112" width="276" height="286" rx="28" fill="#111111"/>
+  <!-- Acrylic layer back -->
+  <rect x="180" y="102" width="276" height="286" rx="28" fill="#B89CF6" stroke="#111111" stroke-width="4"/>
+  <!-- Acrylic layer front translucent -->
+  <rect x="156" y="124" width="276" height="286" rx="28" fill="#FFFFFF" fill-opacity="0.92" stroke="#111111" stroke-width="4"/>
+  <!-- Gloss diagonal lines -->
+  <path d="M188 156L268 156L212 374L176 374L188 156Z" fill="#D9F93B" fill-opacity="0.4"/>
+  <path d="M286 156L318 156L262 374L236 374L286 156Z" fill="#B89CF6" fill-opacity="0.25"/>
+  <!-- Center emblem -->
+  <rect x="218" y="214" width="152" height="106" rx="16" fill="#FFF8E7" stroke="#111111" stroke-width="3.5"/>
+  <text x="294" y="262" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="40" font-weight="900" fill="#111111">3mm</text>
+  <text x="294" y="294" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" fill="#3D3B34">ACRYLIC IN 2 MẶT</text>
+  <!-- Dimension callout -->
+  <line x1="120" y1="124" x2="120" y2="410" stroke="#111111" stroke-width="3" stroke-linecap="round"/>
+  <line x1="108" y1="124" x2="132" y2="124" stroke="#111111" stroke-width="3"/>
+  <line x1="108" y1="410" x2="132" y2="410" stroke="#111111" stroke-width="3"/>
+  <rect x="74" y="246" width="90" height="36" rx="8" fill="#111111"/>
+  <text x="119" y="270" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="900" fill="#D9F93B">~6.0 cm</text>
+  <!-- Footer label -->
+  <rect x="132" y="444" width="376" height="44" rx="10" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+  <text x="320" y="472" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#111111">Trong suốt · Chống trầy xước · Viền cắt mịn</text>
+</svg>
