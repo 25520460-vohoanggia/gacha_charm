@@ -9,8 +9,10 @@ AGENTS.md
 # Environment & secrets
 .env
 .env.*
+env.js
 *.pem
 client_secret*.json
+node_modules/
 
 # OS / Editor
 Thumbs.db

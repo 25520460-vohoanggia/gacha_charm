@@ -158,15 +158,12 @@
     announcement: 'BỘ SƯU TẬP MÓC KHÓA GACHA & SIÊU NHÂN',
     shippingFee: 25000,
     freeShipThreshold: 250000,
-    ownerEmails: [], // Danh sách email quản lý phụ (vogia0302@gmail.com luôn là Quản lý chính mặc định)
   };
 
-  // Email Google mặc định luôn giữ quyền Quản lý chính (phải xác thực qua Google OAuth)
-  const PRIMARY_OWNER_EMAIL = 'vogia0302@gmail.com';
-
-  // Chỉ dùng Client ID công khai — KHÔNG bao giờ đặt Client Secret ở frontend.
+  // Quyền quản trị luôn được xác thực phía backend (Supabase table public.user_roles + RLS).
+  // Không hardcode email chủ shop để làm cơ chế bảo mật phía frontend.
   const GOOGLE_CONFIG = {
-    clientId: '964154904162-bihj6stdrd026o46u1ij5bjii3a25p6e.apps.googleusercontent.com',
+    clientId: '',
   };
 
   const STORAGE_CART = 'gacha_charm_cart_v1';
@@ -178,10 +175,16 @@
   const STORAGE_SETTINGS = 'gacha_charm_settings_v1';
 
   const ORDER_STATUS_META = {
-    placed: { label: 'Đã đặt hàng', className: 'status-placed' },
+    pending: { label: 'Chờ xác nhận', className: 'status-placed' },
+    confirmed: { label: 'Đã xác nhận', className: 'status-placed' },
+    processing: { label: 'Đang đóng gói', className: 'status-shipping' },
     shipping: { label: 'Đang vận chuyển', className: 'status-shipping' },
-    returning: { label: 'Đang được trả lại kho', className: 'status-returning' },
     delivered: { label: 'Đã giao', className: 'status-delivered' },
+    cancelled: { label: 'Đã hủy', className: 'status-returning' },
+    returned: { label: 'Đã trả hàng', className: 'status-returning' },
+    // Backward compatibility aliases for legacy demo orders
+    placed: { label: 'Chờ xác nhận', className: 'status-placed' },
+    returning: { label: 'Đã trả hàng', className: 'status-returning' },
   };
 
   function loadJSON(key, fallback) {
@@ -240,22 +243,19 @@
   }
 
   function isVerifiedGoogleUser(user) {
-    return Boolean(user && user.provider === 'google' && user.emailVerified !== false && user.email);
+    return Boolean(user && user.provider === 'supabase' && user.id);
   }
 
   function isPrimaryOwner(user) {
-    return isVerifiedGoogleUser(user) && normalizeEmail(user.email) === PRIMARY_OWNER_EMAIL;
+    return Boolean(user && user.provider === 'supabase' && user.role === 'owner');
   }
 
-  function getSecondaryOwnerEmails(settings) {
-    const raw = Array.isArray(settings?.ownerEmails) ? settings.ownerEmails : [];
-    return [...new Set(raw.map(normalizeEmail).filter((e) => e && e !== PRIMARY_OWNER_EMAIL))];
+  function getSecondaryOwnerEmails() {
+    return [];
   }
 
-  function isShopManager(user, settings) {
-    if (!isVerifiedGoogleUser(user)) return false;
-    const email = normalizeEmail(user.email);
-    return email === PRIMARY_OWNER_EMAIL || getSecondaryOwnerEmails(settings).includes(email);
+  function isShopManager(user) {
+    return Boolean(user && user.provider === 'supabase' && ['staff', 'manager', 'owner'].includes(user.role));
   }
 
   // Cart variant keys (backward compatible with legacy plain productId keys)
@@ -523,7 +523,6 @@
     MEGA_MENU_DATA,
     DEFAULT_PRODUCTS,
     DEFAULT_SETTINGS,
-    PRIMARY_OWNER_EMAIL,
     GOOGLE_CONFIG,
     STORAGE_CART,
     STORAGE_WISH,

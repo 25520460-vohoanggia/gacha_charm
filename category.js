@@ -1,5 +1,6 @@
 // Gacha Charm — Dedicated Category / Collection Page (category.html)
 const S = window.GCShared;
+const B = window.GCBackend;
 
 const HEART_SVG = `
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -39,6 +40,9 @@ const state = {
   tag: String(qp.get('tag') || '').trim(),
   series: String(qp.get('series') || '').trim(),
   badge: String(qp.get('badge') || '').trim(),
+  search: '',
+  priceRange: '',
+  inStockOnly: false,
   sort: initialSort,
 };
 
@@ -137,6 +141,23 @@ function getMatchingProducts() {
   }
   if (state.badge) {
     list = list.filter((p) => String(p.badge || '').toUpperCase() === state.badge.toUpperCase());
+  }
+  if (state.search) {
+    const q = state.search.toLowerCase();
+    list = list.filter((p) =>
+      String(p.name || '').toLowerCase().includes(q)
+      || String(p.series || '').toLowerCase().includes(q)
+      || String(p.sku || '').toLowerCase().includes(q)
+    );
+  }
+  if (state.priceRange) {
+    const [minS, maxS] = state.priceRange.split('-');
+    const min = Number(minS) || 0;
+    const max = Number(maxS) || Infinity;
+    list = list.filter((p) => p.price >= min && p.price <= max);
+  }
+  if (state.inStockOnly) {
+    list = list.filter((p) => S.getProductStock(p) > 0);
   }
   return list;
 }
@@ -385,4 +406,66 @@ window.addEventListener('storage', () => {
   renderPage();
 });
 
+const catSearchInput = document.getElementById('catSearchInput');
+const catSeriesSelect = document.getElementById('catSeriesSelect');
+const catPriceSelect = document.getElementById('catPriceSelect');
+const catInStockOnly = document.getElementById('catInStockOnly');
+
+function populateSeriesSelect() {
+  if (!catSeriesSelect) return;
+  const allSeries = [...new Set(state.products.map((p) => p.series).filter(Boolean))].sort();
+  catSeriesSelect.innerHTML = `<option value="">Tất cả series</option>${allSeries
+    .map((s) => `<option value="${S.escapeHTML(s)}" ${state.series.toLowerCase() === s.toLowerCase() ? 'selected' : ''}>${S.escapeHTML(s)}</option>`)
+    .join('')}`;
+}
+
+catSearchInput?.addEventListener('input', (e) => {
+  state.search = String(e.target.value || '').trim();
+  renderPage();
+});
+catSeriesSelect?.addEventListener('change', (e) => {
+  state.series = String(e.target.value || '').trim();
+  renderPage();
+});
+catPriceSelect?.addEventListener('change', (e) => {
+  state.priceRange = String(e.target.value || '').trim();
+  renderPage();
+});
+catInStockOnly?.addEventListener('change', (e) => {
+  state.inStockOnly = Boolean(e.target.checked);
+  renderPage();
+});
+
+async function bootstrapCategoryBackend() {
+  populateSeriesSelect();
+  if (!B?.isConfigured()) return;
+  try {
+    const [settings, prodRes, userCtx] = await Promise.all([
+      B.fetchStoreSettings().catch(() => null),
+      B.fetchProducts({ sort: 'newest' }),
+      B.getCurrentUserContext().catch(() => null),
+    ]);
+    if (settings) {
+      state.shopSettings = {
+        announcement: settings.announcement || S.DEFAULT_SETTINGS.announcement,
+        shippingFee: Number(settings.shipping_fee) || 25000,
+        freeShipThreshold: Number(settings.free_ship_threshold) || 250000,
+      };
+    }
+    if (Array.isArray(prodRes?.items) && prodRes.items.length > 0) {
+      state.products = prodRes.items;
+    }
+    state.user = userCtx;
+    if (userCtx) {
+      const orders = await B.fetchMyOrders().catch(() => []);
+      state.orders = orders.map((o) => ({ status: o.order_status }));
+    }
+    populateSeriesSelect();
+    renderPage();
+  } catch (err) {
+    showToast(B.friendlyError(err));
+  }
+}
+
 renderPage();
+bootstrapCategoryBackend();

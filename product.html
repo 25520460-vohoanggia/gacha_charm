@@ -10,7 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
+  <script src="env.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-client.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#pdMain">Chuyển đến chi tiết sản phẩm</a>
@@ -124,9 +127,11 @@
           </div>
 
           <h1 class="pd-title" id="pdTitle"></h1>
+          <p class="pd-sku" id="pdSku" hidden></p>
 
           <div class="pd-price-row">
             <p class="pd-price" id="pdPrice"></p>
+            <span class="pd-regular-price" id="pdRegularPrice" hidden></span>
             <span class="pd-stock-pill" id="pdStockPill"></span>
           </div>
 
@@ -231,8 +236,8 @@
   <!-- Toast Region -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="shared.js?v=3" defer></script>
-  <script src="product.js?v=4" defer></script>
+  <script src="shared.js?v=4" defer></script>
+  <script src="product.js?v=5" defer></script>
   <script src="megamenu.js?v=2" defer></script>
 </body>
 </html>

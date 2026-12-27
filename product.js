@@ -1,5 +1,6 @@
 // Gacha Charm — Dedicated Product Detail Page (product.html)
 const S = window.GCShared;
+const B = window.GCBackend;
 
 const params = new URLSearchParams(window.location.search);
 const productId = String(params.get('id') || '').trim();
@@ -396,7 +397,7 @@ function renderWishlistBtn() {
 function renderProductPage() {
   syncHeaderUI();
 
-  const product = getVisibleProducts().find((p) => p.id === productId);
+  const product = getVisibleProducts().find((p) => p.id === productId || p.slug === productId);
   state.product = product || null;
 
   if (!product) {
@@ -419,7 +420,18 @@ function renderProductPage() {
 
   pdSeries.textContent = product.series;
   pdTitle.textContent = product.name;
+  const skuEl = document.getElementById('pdSku');
+  if (skuEl) {
+    skuEl.textContent = product.sku ? `SKU: ${product.sku}` : '';
+    skuEl.hidden = !product.sku;
+  }
   pdPrice.textContent = S.formatVND(product.price);
+  const regEl = document.getElementById('pdRegularPrice');
+  if (regEl) {
+    const showReg = Number(product.regularPrice) > Number(product.price);
+    regEl.textContent = showReg ? S.formatVND(product.regularPrice) : '';
+    regEl.hidden = !showReg;
+  }
   pdDesc.textContent = product.description || 'Móc khóa acrylic sưu tầm chính hãng Gacha Charm.';
 
   const specs = Array.isArray(product.specs) && product.specs.length > 0
@@ -700,4 +712,38 @@ window.addEventListener('storage', () => {
   renderProductPage();
 });
 
+async function bootstrapProductBackend() {
+  if (!B?.isConfigured()) return;
+  try {
+    const [settings, prod, prodRes, userCtx] = await Promise.all([
+      B.fetchStoreSettings().catch(() => null),
+      B.fetchProductBySlugOrId(productId).catch(() => null),
+      B.fetchProducts({ sort: 'newest' }).catch(() => null),
+      B.getCurrentUserContext().catch(() => null),
+    ]);
+    if (settings) {
+      state.shopSettings = {
+        announcement: settings.announcement || S.DEFAULT_SETTINGS.announcement,
+        shippingFee: Number(settings.shipping_fee) || 25000,
+        freeShipThreshold: Number(settings.free_ship_threshold) || 250000,
+      };
+    }
+    if (Array.isArray(prodRes?.items) && prodRes.items.length > 0) {
+      state.products = prodRes.items;
+    }
+    if (prod && !state.products.some((p) => p.id === prod.id)) {
+      state.products.unshift(prod);
+    }
+    state.user = userCtx;
+    if (userCtx) {
+      const orders = await B.fetchMyOrders().catch(() => []);
+      state.orders = orders.map((o) => ({ status: o.order_status }));
+    }
+    renderProductPage();
+  } catch (err) {
+    showToast(B.friendlyError(err));
+  }
+}
+
 renderProductPage();
+bootstrapProductBackend();

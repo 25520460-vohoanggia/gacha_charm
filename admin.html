@@ -4,17 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Quản lý cửa hàng — Gacha Charm</title>
+  <title>Quản trị cửa hàng — Gacha Charm</title>
   <meta name="theme-color" content="#FFF8E7">
   <link rel="icon" type="image/svg+xml" href="assets/icons/key.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="styles.css?v=17">
+  <script src="env.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-client.js?v=1" defer></script>
 </head>
 <body class="admin-page-body">
-  <!-- Top Bar (visible when signed in) -->
+  <!-- Top Bar -->
   <header class="site-header admin-topbar" id="adminTopbar" hidden>
     <div class="container admin-topbar-inner">
       <a class="brand" href="admin.html" aria-label="Gacha Charm Admin">
@@ -25,7 +27,7 @@
       </a>
 
       <div class="admin-topbar-actions">
-        <span class="admin-role-pill" id="adminRolePill" hidden>Quản lý chính</span>
+        <span class="admin-role-pill" id="adminRolePill"></span>
         <span class="admin-user-pill" id="adminUserPill"></span>
         <a class="btn-outline btn-sm" href="index.html">← Xem cửa hàng</a>
         <button type="button" class="btn-outline btn-sm" id="adminSignOutBtn">Đăng xuất</button>
@@ -34,8 +36,23 @@
   </header>
 
   <main class="admin-page-main">
-    <!-- State 1: Owner Login Gate -->
-    <section class="admin-gate-wrap" id="adminLoginGate">
+    <!-- State 0: Supabase not configured -->
+    <section class="admin-gate-wrap" id="adminUnconfiguredGate" hidden>
+      <div class="admin-gate-card">
+        <span class="order-status status-returning">Chưa cấu hình backend</span>
+        <h1 class="admin-gate-title">Cần kết nối Supabase</h1>
+        <p class="admin-gate-desc">
+          Hệ thống quản trị bảo mật chỉ mở khi xác thực qua <strong>Supabase Auth</strong> và bảng quyền <code>public.user_roles</code> (RLS). Không còn cơ chế đăng nhập giả lập hoặc kiểm tra email cứng ở frontend.
+        </p>
+        <p class="preview-oauth-note">
+          Điền <code>SUPABASE_URL</code> và <code>SUPABASE_ANON_KEY</code> (public key) vào file <code>env.js</code> (hoặc biến môi trường Vercel), chạy các file SQL trong <code>supabase/migrations/</code> và xem hướng dẫn chi tiết trong <code>docs/SETUP_SUPABASE.md</code>.
+        </p>
+        <a class="btn-lime" href="index.html">← Quay lại cửa hàng</a>
+      </div>
+    </section>
+
+    <!-- State 1: Login Gate -->
+    <section class="admin-gate-wrap" id="adminLoginGate" hidden>
       <div class="admin-gate-card">
         <div class="admin-gate-brand">
           <span class="brand-mark" aria-hidden="true">
@@ -44,20 +61,19 @@
           <span class="brand-name">GACHA CHARM</span>
         </div>
 
-        <h1 class="admin-gate-title">Khu vực chủ cửa hàng</h1>
-        <p class="admin-gate-desc">Vui lòng đăng nhập bằng tài khoản Google quản lý chính (<strong>vogia0302@gmail.com</strong>) hoặc email quản lý phụ đã được cấp phép.</p>
+        <h1 class="admin-gate-title">Khu vực quản trị</h1>
+        <p class="admin-gate-desc">Đăng nhập bằng Google qua Supabase Auth. Quyền truy cập được xác minh hoàn toàn từ server (<code>staff</code>, <code>manager</code>, <code>owner</code>).</p>
 
-        <button type="button" class="google-hero-card" id="gateGoogleBtn" aria-label="Đăng nhập chủ shop bằng Google">
+        <button type="button" class="google-hero-card" id="gateGoogleBtn" aria-label="Đăng nhập quản trị bằng Google">
           <span class="google-hero-icon" aria-hidden="true">
             <img src="assets/icons/google.svg" width="34" height="34" alt="">
           </span>
           <span class="google-hero-copy">
             <strong>Đăng nhập bằng Google</strong>
-            <span>Bấm vào đây để xác thực tài khoản cửa hàng.</span>
+            <span>Xác thực qua Supabase OAuth 2.0 + PostgreSQL RLS.</span>
           </span>
         </button>
 
-        <p class="auth-status-note" id="gateAuthNote">Xác thực an toàn qua Google OAuth 2.0 (chỉ dùng Client ID công khai).</p>
         <a class="link-accent-btn" href="index.html">← Quay lại trang cửa hàng</a>
       </div>
     </section>
@@ -65,44 +81,45 @@
     <!-- State 2: Access Denied -->
     <section class="admin-gate-wrap" id="adminDeniedGate" hidden>
       <div class="admin-gate-card">
-        <span class="order-status status-returning">Từ chối truy cập</span>
-        <h1 class="admin-gate-title">Không phải tài khoản chủ shop</h1>
+        <span class="order-status status-returning">403 · Từ chối truy cập</span>
+        <h1 class="admin-gate-title">Tài khoản không có quyền quản trị</h1>
         <p class="admin-gate-desc" id="adminDeniedMsg"></p>
         <div class="admin-gate-actions">
-          <button type="button" class="btn-lime" id="deniedSwitchAccountBtn">Đổi tài khoản Google</button>
+          <button type="button" class="btn-lime" id="deniedSwitchAccountBtn">Đăng xuất / Đổi tài khoản</button>
           <a class="btn-outline" href="index.html">← Về cửa hàng</a>
         </div>
       </div>
     </section>
 
-    <!-- State 3: Authenticated Admin Dashboard -->
+    <!-- State 3: Real 7-Tab Admin Dashboard -->
     <section class="container admin-workspace" id="adminWorkspace" hidden>
-      <!-- Prominent Red Out-Of-Stock Alert Bar -->
       <div class="admin-alert-banner" id="adminOutOfStockBanner" role="alert" hidden>
         <div class="admin-alert-copy">
           <span class="admin-alert-icon" aria-hidden="true">!</span>
           <span id="adminOutOfStockText"></span>
         </div>
-        <button type="button" class="btn-outline btn-sm" id="adminAlertGoProductsBtn">Nhập thêm hàng →</button>
+        <button type="button" class="btn-outline btn-sm" id="adminAlertGoInventoryBtn">Nhập kho ngay →</button>
       </div>
 
-      <div class="admin-workspace-tabs" role="tablist" aria-label="Mục quản lý cửa hàng">
-        <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-admin-tab="overview">Tổng quan</button>
-        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="products">Sản phẩm (<span id="adminProdCount">0</span>)</button>
-        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="orders">Đơn hàng (<span id="adminOrderCount">0</span>)</button>
-        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="settings">Cài đặt</button>
+      <div class="admin-workspace-tabs" role="tablist" aria-label="Mục quản trị">
+        <button type="button" class="admin-tab is-active" role="tab" data-admin-tab="overview">Tổng quan</button>
+        <button type="button" class="admin-tab" role="tab" data-admin-tab="products">Sản phẩm (<span id="adminProdCount">0</span>)</button>
+        <button type="button" class="admin-tab" role="tab" data-admin-tab="orders">Đơn hàng (<span id="adminOrderCount">0</span>)</button>
+        <button type="button" class="admin-tab" role="tab" data-admin-tab="inventory">Kho hàng</button>
+        <button type="button" class="admin-tab" role="tab" data-admin-tab="customers">Khách hàng</button>
+        <button type="button" class="admin-tab" role="tab" data-admin-tab="settings">Cài đặt</button>
+        <button type="button" class="admin-tab" role="tab" data-admin-tab="audit">Audit Log</button>
       </div>
 
       <!-- Tab 1: Overview -->
       <div class="admin-pane" id="adminPaneOverview">
         <div class="admin-kpi-grid" id="adminKpiGrid"></div>
-        <div class="admin-status-row" id="adminStatusChips"></div>
         <div class="admin-panel-block">
           <div class="section-row-head">
-            <h2>Đơn hàng gần đây</h2>
-            <button type="button" class="link-accent-btn" id="adminGoOrdersBtn">Xem tất cả đơn →</button>
+            <h2>Top sản phẩm bán chạy</h2>
+            <button type="button" class="link-accent-btn" id="adminRefreshBtn">↻ Làm mới</button>
           </div>
-          <div id="adminRecentOrders" class="admin-product-list"></div>
+          <div id="adminTopProducts" class="admin-product-list"></div>
         </div>
       </div>
 
@@ -118,142 +135,91 @@
             <h3 id="adminProductFormTitle">Thêm sản phẩm mới</h3>
             <button type="button" class="btn-outline btn-sm" id="adminCancelProductBtn">Đóng form</button>
           </div>
-          <input type="hidden" name="id" id="adminProdId">
+          <input type="hidden" id="adminProdId">
           <div class="admin-form-grid">
             <label class="field">
-              <span>Tên sản phẩm</span>
-              <input type="text" name="name" id="adminProdName" placeholder="Móc khóa Raiden Shogun" required>
-              <small class="field-error" data-prod-error="name"></small>
+              <span>Mã SKU</span>
+              <input type="text" id="adminProdSku" placeholder="GC-NEW-01" required>
             </label>
             <label class="field">
-              <span>Series / Chủ đề</span>
-              <input type="text" name="series" id="adminProdSeries" placeholder="Genshin Impact" required>
-              <small class="field-error" data-prod-error="series"></small>
+              <span>Đường dẫn (slug)</span>
+              <input type="text" id="adminProdSlug" placeholder="moc-khoa-raiden" required>
+            </label>
+            <label class="field">
+              <span>Tên sản phẩm</span>
+              <input type="text" id="adminProdName" placeholder="Móc khóa Raiden Shogun" required>
+            </label>
+            <label class="field">
+              <span>Series / Vũ trụ</span>
+              <input type="text" id="adminProdSeries" placeholder="Genshin Impact" required>
             </label>
             <label class="field">
               <span>Danh mục</span>
-              <select name="category" id="adminProdCategory" class="admin-select">
-                <option value="gacha">Game Gacha</option>
-                <option value="hero">Siêu nhân</option>
+              <select id="adminProdCategory" class="admin-select"></select>
+            </label>
+            <label class="field">
+              <span>Trạng thái</span>
+              <select id="adminProdStatus" class="admin-select">
+                <option value="active">Đang bán (active)</option>
+                <option value="draft">Bản nháp (draft)</option>
+                <option value="archived">Đã ẩn (archived)</option>
               </select>
             </label>
             <label class="field">
-              <span>Giá bán (VNĐ)</span>
-              <input type="number" name="price" id="adminProdPrice" min="1000" step="1000" placeholder="25000" required>
-              <small class="field-error" data-prod-error="price"></small>
+              <span>Giá gốc (VNĐ)</span>
+              <input type="number" id="adminProdPrice" min="0" step="1000" required>
             </label>
             <label class="field">
-              <span>Số lượng tồn kho</span>
-              <input type="number" name="stock" id="adminProdStock" min="0" step="1" placeholder="10" required>
-              <small class="field-error" data-prod-error="stock"></small>
+              <span>Giá khuyến mãi (tùy chọn)</span>
+              <input type="number" id="adminProdSalePrice" min="0" step="1000" placeholder="Để trống nếu không giảm">
+            </label>
+            <label class="field">
+              <span>Tồn kho ban đầu / cập nhật</span>
+              <input type="number" id="adminProdStock" min="0" step="1" value="10">
             </label>
             <label class="field">
               <span>Nhãn nổi bật</span>
-              <select name="badge" id="adminProdBadge" class="admin-select">
+              <select id="adminProdBadge" class="admin-select">
                 <option value="">Không có</option>
                 <option value="MỚI">MỚI</option>
                 <option value="BÁN CHẠY">BÁN CHẠY</option>
                 <option value="GIẢM GIÁ">GIẢM GIÁ</option>
-                <option value="HẾT HÀNG">HẾT HÀNG</option>
               </select>
             </label>
-            <div class="field">
-              <span>Màu nền thẻ</span>
-              <div class="swatch-row">
-                <input type="color" name="bg" id="adminProdBg" value="#CAC4FA" aria-label="Chọn màu nền">
-                <button type="button" class="swatch-dot" data-swatch="#CAC4FA" style="background:#CAC4FA" aria-label="Tím pastel"></button>
-                <button type="button" class="swatch-dot" data-swatch="#F8C9DC" style="background:#F8C9DC" aria-label="Hồng pastel"></button>
-                <button type="button" class="swatch-dot" data-swatch="#C9EBCD" style="background:#C9EBCD" aria-label="Xanh mint"></button>
-                <button type="button" class="swatch-dot" data-swatch="#F6D2B9" style="background:#F6D2B9" aria-label="Cam đào"></button>
-                <button type="button" class="swatch-dot" data-swatch="#FFE47A" style="background:#FFE47A" aria-label="Vàng nắng"></button>
-              </div>
-            </div>
-          </div>
-
-          <div class="admin-image-picker">
-            <div class="admin-img-preview" id="adminImgPreview">
-              <img id="adminImgPreviewEl" src="assets/illustrations/furina.svg" width="84" height="70" alt="Xem trước ảnh sản phẩm">
-            </div>
-            <div class="admin-img-controls">
-              <label class="field">
-                <span>Link ảnh hoặc chọn ảnh mẫu</span>
-                <input type="text" name="image" id="adminProdImage" value="assets/illustrations/furina.svg" placeholder="assets/illustrations/furina.svg hoặc https://...">
-                <small class="field-error" data-prod-error="image"></small>
-              </label>
-              <div class="preset-img-row">
-                <button type="button" class="chip" data-preset-img="assets/illustrations/furina.svg" data-preset-bg="#CAC4FA">Furina</button>
-                <button type="button" class="chip" data-preset-img="assets/illustrations/kafka.svg" data-preset-bg="#F8C9DC">Kafka</button>
-                <button type="button" class="chip" data-preset-img="assets/illustrations/kamen-rider-w.svg" data-preset-bg="#C9EBCD">Rider W</button>
-                <button type="button" class="chip" data-preset-img="assets/illustrations/gokai-red.svg" data-preset-bg="#F6D2B9">Gokai Red</button>
-                <label class="chip upload-chip">
-                  <span>Tải ảnh từ máy</span>
-                  <input type="file" id="adminProdFile" accept="image/*" hidden>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <!-- Additional Gallery Images (max 5 total incl. main image) -->
-          <div class="admin-subpanel">
-            <div class="section-row-head">
-              <div>
-                <h4>Bộ sưu tập ảnh xem trước (<span id="adminGalleryCount">1</span>/5 hình)</h4>
-                <p class="admin-sub-note">Ảnh chính ở trên là trang 1. Có thể thêm tối đa 4 ảnh phụ (tổng 5 ảnh). Lưu ý dung lượng localStorage ~5MB nên ưu tiên link ảnh hoặc ảnh nhẹ (&lt;1MB).</p>
-              </div>
-              <button type="button" class="btn-outline btn-sm" id="adminAddGalleryBtn">+ Thêm ảnh</button>
-            </div>
-            <div class="admin-gallery-list" id="adminGalleryList"></div>
-          </div>
-
-          <!-- Optional Preview Video -->
-          <div class="admin-subpanel">
             <label class="field">
-              <span>Video xem trước (tùy chọn — link YouTube, Shorts hoặc .mp4 / .webm)</span>
-              <input type="url" name="videoUrl" id="adminProdVideo" placeholder="https://www.youtube.com/watch?v=... hoặc https://.../demo.mp4">
-              <small class="field-hint" id="adminVideoHint">Mẹo: video 15–30s nên nén MP4 (H.264, 720p, ~2–5MB) hoặc đăng YouTube Unlisted/Shorts rồi dán link.</small>
-              <small class="field-error" data-prod-error="videoUrl"></small>
+              <span>Màu nền thẻ</span>
+              <input type="color" id="adminProdBg" value="#CAC4FA">
+            </label>
+            <label class="field">
+              <span>Upload ảnh lên Supabase Storage</span>
+              <input type="file" id="adminStorageUpload" accept="image/png,image/jpeg,image/webp,image/svg+xml">
             </label>
           </div>
 
-          <!-- Optional Keychain Color Variants -->
+          <label class="field">
+            <span>Danh sách ảnh gallery (mỗi dòng 1 URL, tối đa 5 dòng)</span>
+            <textarea id="adminProdGallery" rows="3" class="admin-textarea" placeholder="https://.../anh-1.webp&#10;https://.../anh-2.webp"></textarea>
+          </label>
+
+          <label class="field">
+            <span>Video xem trước (link YouTube/Shorts hoặc .mp4/.webm)</span>
+            <input type="url" id="adminProdVideo" placeholder="https://www.youtube.com/watch?v=...">
+          </label>
+
           <div class="admin-subpanel">
             <div class="section-row-head">
-              <div>
-                <h4>Màu sắc móc khóa (tùy chọn)</h4>
-                <p class="admin-sub-note">Để trống hoặc chỉ 1 màu sẽ <strong>không hiển thị</strong> ô chọn màu trên trang sản phẩm. Thêm từ 2 màu trở lên để khách chọn.</p>
-              </div>
-              <button type="button" class="btn-outline btn-sm" id="adminAddColorBtn">+ Thêm màu</button>
-            </div>
-            <div class="preset-img-row">
-              <button type="button" class="chip" data-preset-color-name="Bạc" data-preset-color-hex="#CBD5E1">+ Bạc</button>
-              <button type="button" class="chip" data-preset-color-name="Vàng" data-preset-color-hex="#FACC15">+ Vàng</button>
-              <button type="button" class="chip" data-preset-color-name="Hồng pastel" data-preset-color-hex="#F9A8D4">+ Hồng pastel</button>
-              <button type="button" class="chip" data-preset-color-name="Đen nhám" data-preset-color-hex="#1F2937">+ Đen nhám</button>
-            </div>
-            <div class="admin-color-list" id="adminColorsList"></div>
-          </div>
-
-          <!-- Product Usage / Theme Tags (for Nike-style Mega Menu) -->
-          <div class="admin-subpanel">
-            <div>
-              <h4>Công dụng / Chủ đề (dùng cho menu xổ xuống)</h4>
-              <p class="admin-sub-note">Chọn các chủ đề để sản phẩm tự xuất hiện khi khách rê chuột vào menu <strong>Móc khóa / Gacha / Siêu nhân</strong>.</p>
+              <h4>Công dụng / Chủ đề (Menu Móc khóa ▾)</h4>
             </div>
             <div class="admin-tag-grid" id="adminTagsGrid"></div>
           </div>
 
           <label class="field">
-            <span>Mô tả ngắn</span>
-            <textarea name="description" id="adminProdDesc" rows="2" class="admin-textarea" placeholder="Mô tả chất liệu, kích thước, điểm nổi bật..."></textarea>
-          </label>
-
-          <label class="checkbox-field">
-            <input type="checkbox" name="visible" id="adminProdVisible" checked>
-            <span>Hiển thị bán trên trang chủ</span>
+            <span>Mô tả chi tiết</span>
+            <textarea id="adminProdDesc" rows="3" class="admin-textarea"></textarea>
           </label>
 
           <div class="admin-form-actions">
-            <button type="submit" class="btn-lime">Lưu sản phẩm</button>
+            <button type="submit" class="btn-lime" id="adminSaveProdBtn">Lưu lên Supabase</button>
           </div>
         </form>
 
@@ -262,60 +228,119 @@
 
       <!-- Tab 3: Orders Management -->
       <div class="admin-pane" id="adminPaneOrders" hidden>
-        <div class="toolbar-chips" id="adminOrderFilters">
-          <button type="button" class="chip is-active" data-admin-order-filter="all">Tất cả</button>
-          <button type="button" class="chip" data-admin-order-filter="placed">Đã đặt hàng</button>
-          <button type="button" class="chip" data-admin-order-filter="shipping">Đang vận chuyển</button>
-          <button type="button" class="chip" data-admin-order-filter="returning">Trả lại kho</button>
-          <button type="button" class="chip" data-admin-order-filter="delivered">Đã giao</button>
+        <div class="admin-filter-row">
+          <input type="search" id="adminOrderSearch" class="cat-filter-input" placeholder="Tìm mã đơn, tên hoặc SĐT...">
+          <select id="adminOrderStatusFilter" class="cat-filter-select">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="pending">Chờ xác nhận</option>
+            <option value="confirmed">Đã xác nhận</option>
+            <option value="processing">Đang đóng gói</option>
+            <option value="shipping">Đang vận chuyển</option>
+            <option value="delivered">Đã giao</option>
+            <option value="cancelled">Đã hủy</option>
+            <option value="returned">Đã trả hàng</option>
+          </select>
         </div>
         <div class="admin-order-list" id="adminOrderList"></div>
       </div>
 
-      <!-- Tab 4: Settings -->
+      <!-- Tab 4: Inventory Management -->
+      <div class="admin-pane" id="adminPaneInventory" hidden>
+        <h2>Tồn kho hiện tại</h2>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="adminInventoryTable">
+            <thead>
+              <tr>
+                <th>Sản phẩm / SKU</th>
+                <th>Tồn kho</th>
+                <th>Đang giữ</th>
+                <th>Khả dụng</th>
+                <th>Nhập / Điều chỉnh</th>
+              </tr>
+            </thead>
+            <tbody id="adminInventoryBody"></tbody>
+          </table>
+        </div>
+        <h2 style="margin-top:24px;">Lịch sử xuất / nhập kho</h2>
+        <div class="admin-product-list" id="adminInventoryLogs"></div>
+      </div>
+
+      <!-- Tab 5: Customers & Roles -->
+      <div class="admin-pane" id="adminPaneCustomers" hidden>
+        <h2>Khách hàng &amp; Vai trò</h2>
+        <p class="preview-oauth-note">Chỉ tài khoản <strong>Owner</strong> mới có quyền thay đổi vai trò qua RPC <code>admin_set_user_role</code>.</p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Khách hàng</th>
+                <th>Email</th>
+                <th>Số đơn</th>
+                <th>Tổng chi</th>
+                <th>Vai trò</th>
+              </tr>
+            </thead>
+            <tbody id="adminCustomersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 6: Settings -->
       <div class="admin-pane" id="adminPaneSettings" hidden>
-        <form class="admin-form" id="adminSettingsForm" novalidate>
+        <form class="admin-form" id="adminSettingsForm">
           <label class="field">
             <span>Dòng thông báo đầu trang</span>
-            <input type="text" name="announcement" id="settingAnnouncement" required>
+            <input type="text" id="settingAnnouncement" required>
           </label>
           <div class="admin-form-grid">
             <label class="field">
-              <span>Phí vận chuyển mặc định (VNĐ)</span>
-              <input type="number" name="shippingFee" id="settingShippingFee" min="0" step="1000" required>
+              <span>Phí vận chuyển (VNĐ)</span>
+              <input type="number" id="settingShippingFee" min="0" step="1000" required>
             </label>
             <label class="field">
-              <span>Miễn phí ship cho đơn từ (VNĐ)</span>
-              <input type="number" name="freeShipThreshold" id="settingFreeShip" min="0" step="10000" required>
+              <span>Miễn phí ship từ (VNĐ)</span>
+              <input type="number" id="settingFreeShip" min="0" step="10000" required>
+            </label>
+            <label class="field">
+              <span>Mã ngân hàng VietQR (vd: MB, VCB, ACB, TCB)</span>
+              <input type="text" id="settingBankId" placeholder="MB">
+            </label>
+            <label class="field">
+              <span>Tên ngân hàng hiển thị</span>
+              <input type="text" id="settingBankName" placeholder="MB Bank">
+            </label>
+            <label class="field">
+              <span>Số tài khoản nhận tiền</span>
+              <input type="text" id="settingAccountNo" placeholder="0123456789">
+            </label>
+            <label class="field">
+              <span>Tên chủ tài khoản (không dấu)</span>
+              <input type="text" id="settingAccountName" placeholder="NGUYEN VAN A">
             </label>
           </div>
-          <div class="field">
-            <span>Quản lý chính mặc định (cố định)</span>
-            <div class="admin-owner-lock-pill">
-              <img src="assets/icons/manager.svg" width="18" height="18" alt="">
-              <strong id="primaryOwnerDisplay">vogia0302@gmail.com</strong>
-              <span class="admin-role-badge">Quản lý chính</span>
-            </div>
-          </div>
           <label class="field">
-            <span>Email quản lý phụ (tùy chọn, cách nhau bằng dấu phẩy)</span>
-            <input type="text" name="ownerEmails" id="settingOwnerEmails" placeholder="vd: nhanvien@gmail.com">
+            <span>Email liên hệ</span>
+            <input type="email" id="settingContactEmail" placeholder="support@gachacharm.vn">
           </label>
-          <p class="preview-oauth-note">
-            <strong>Lưu ý bảo mật:</strong> Sản phẩm, đơn hàng, cài đặt và quyền chủ shop hiện lưu cục bộ trên trình duyệt (<code>localStorage</code>). Khi bán hàng thật cho nhiều khách truy cập, cần chuyển xác thực và database lên backend (Supabase, Firebase hoặc Node.js API).
-          </p>
-          <div class="admin-settings-actions">
-            <button type="submit" class="btn-lime">Lưu cài đặt</button>
-            <button type="button" class="btn-outline" id="adminResetDataBtn">Khôi phục dữ liệu mẫu</button>
-          </div>
+          <label class="field">
+            <span>Chính sách vận chuyển &amp; đổi trả</span>
+            <textarea id="settingPolicy" rows="3" class="admin-textarea"></textarea>
+          </label>
+          <button type="submit" class="btn-lime">Lưu cài đặt cửa hàng</button>
         </form>
+      </div>
+
+      <!-- Tab 7: Audit Log -->
+      <div class="admin-pane" id="adminPaneAudit" hidden>
+        <h2>Nhật ký thao tác quản trị (Audit Log)</h2>
+        <div class="admin-product-list" id="adminAuditLogs"></div>
       </div>
     </section>
   </main>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="shared.js?v=3" defer></script>
-  <script src="admin.js?v=4" defer></script>
+  <script src="shared.js?v=4" defer></script>
+  <script src="admin.js?v=5" defer></script>
 </body>
 </html>

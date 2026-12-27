@@ -13,8 +13,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="styles.css?v=17">
+  <script src="env.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-client.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#san-pham">Chuyển đến sản phẩm</a>
@@ -74,6 +76,14 @@
     </div>
   </header>
   <div class="mega-backdrop" id="megaBackdrop" hidden></div>
+
+  <!-- Backend Setup Notice (shown ONLY when Supabase env is not yet configured) -->
+  <div class="backend-notice" id="backendNotice" role="status" hidden>
+    <div class="container backend-notice-inner">
+      <span><strong>Chế độ xem mẫu chưa gắn Supabase:</strong> Điền <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> (public key) vào <code>env.js</code> hoặc Vercel Env để bật đăng nhập, đơn hàng và tồn kho thật.</span>
+      <a class="backend-notice-link" href="docs/SETUP_SUPABASE.md" target="_blank" rel="noopener">Hướng dẫn cài đặt →</a>
+    </div>
+  </div>
 
   <main>
     <!-- Hero Banner -->
@@ -205,6 +215,35 @@
         </div>
       </div>
     </section>
+
+    <!-- Quality & Materials Highlight -->
+    <section class="quality-section" aria-labelledby="quality-title">
+      <div class="container">
+        <h2 class="quality-title" id="quality-title">Chất liệu &amp; tiêu chuẩn móc khóa</h2>
+        <div class="quality-grid">
+          <div class="quality-card">
+            <span class="quality-num">01</span>
+            <h3>Acrylic 3mm trong suốt</h3>
+            <p>Cắt laser viền mịn, cầm chắc tay, hạn chế cong vênh.</p>
+          </div>
+          <div class="quality-card">
+            <span class="quality-num">02</span>
+            <h3>In UV 2 mặt bền màu</h3>
+            <p>Sắc nét đúng minh họa nhân vật, phủ lớp chống trầy.</p>
+          </div>
+          <div class="quality-card">
+            <span class="quality-num">03</span>
+            <h3>Khoen hợp kim chắc chắn</h3>
+            <p>Móc cặp, balo, chìa khóa hay điện thoại đều an toàn.</p>
+          </div>
+          <div class="quality-card">
+            <span class="quality-num">04</span>
+            <h3>Đổi mới 7 ngày · COD &amp; VietQR</h3>
+            <p>Đóng gói túi zip + bọc khí, kiểm tra khi nhận hàng.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Footer -->
@@ -312,68 +351,128 @@
       </div>
 
       <form class="checkout-form" id="checkoutForm" hidden novalidate>
-        <h3 class="checkout-heading">Thông tin nhận hàng</h3>
-
-        <div class="saved-addr-picker" id="savedAddrPicker">
-          <div class="saved-addr-head">
-            <span>Địa chỉ đã lưu</span>
-            <button type="button" class="link-accent-btn" id="manageAddressesFromCheckoutBtn">Quản lý sổ địa chỉ</button>
-          </div>
-          <div class="saved-addr-list" id="checkoutAddressList"></div>
+        <div class="checkout-stepper" aria-label="Các bước đặt hàng">
+          <span class="ck-step is-active" data-ck-ind="1">1. Nhận hàng</span>
+          <span class="ck-step" data-ck-ind="2">2. Thanh toán</span>
+          <span class="ck-step" data-ck-ind="3">3. Xác nhận</span>
         </div>
 
-        <label class="field">
-          <span>Họ và tên</span>
-          <input type="text" name="fullName" placeholder="Nguyễn Minh Anh" required>
-          <small class="field-error" data-error="fullName"></small>
-        </label>
-        <label class="field">
-          <span>Số điện thoại</span>
-          <input type="tel" name="phone" placeholder="09xx xxx xxx" required>
-          <small class="field-error" data-error="phone"></small>
-        </label>
-        <div class="field">
-          <span>Tỉnh / Thành phố</span>
-          <div class="combo" data-combo="checkout-province">
-            <input type="text" class="combo-input" id="checkoutProvinceInput" name="province" placeholder="Tìm hoặc chọn tỉnh / thành phố" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
-            <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách tỉnh thành">▾</button>
-            <ul class="combo-list" role="listbox" hidden></ul>
+        <!-- Step 1: Recipient + Address -->
+        <div class="ck-panel" data-ck-panel="1">
+          <h3 class="checkout-heading">Thông tin &amp; địa chỉ nhận hàng</h3>
+
+          <div class="saved-addr-picker" id="savedAddrPicker">
+            <div class="saved-addr-head">
+              <span>Địa chỉ đã lưu</span>
+              <button type="button" class="link-accent-btn" id="manageAddressesFromCheckoutBtn">Quản lý sổ địa chỉ</button>
+            </div>
+            <div class="saved-addr-list" id="checkoutAddressList"></div>
           </div>
-          <small class="field-error" data-error="province"></small>
-        </div>
-        <div class="field">
-          <span>Xã / Phường</span>
-          <div class="combo" data-combo="checkout-ward">
-            <input type="text" class="combo-input" id="checkoutWardInput" name="ward" placeholder="Chọn tỉnh / thành phố trước" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" disabled>
-            <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách xã phường" disabled>▾</button>
-            <ul class="combo-list" role="listbox" hidden></ul>
+
+          <label class="field">
+            <span>Họ và tên</span>
+            <input type="text" name="fullName" placeholder="Nguyễn Minh Anh" required>
+            <small class="field-error" data-error="fullName"></small>
+          </label>
+          <label class="field">
+            <span>Số điện thoại Việt Nam</span>
+            <input type="tel" name="phone" placeholder="09xx xxx xxx" required>
+            <small class="field-error" data-error="phone"></small>
+          </label>
+          <div class="field">
+            <span>Tỉnh / Thành phố</span>
+            <div class="combo" data-combo="checkout-province">
+              <input type="text" class="combo-input" id="checkoutProvinceInput" name="province" placeholder="Tìm hoặc chọn tỉnh / thành phố" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
+              <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách tỉnh thành">▾</button>
+              <ul class="combo-list" role="listbox" hidden></ul>
+            </div>
+            <small class="field-error" data-error="province"></small>
           </div>
-          <small class="field-error" data-error="ward"></small>
+          <div class="field">
+            <span>Xã / Phường</span>
+            <div class="combo" data-combo="checkout-ward">
+              <input type="text" class="combo-input" id="checkoutWardInput" name="ward" placeholder="Chọn tỉnh / thành phố trước" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" disabled>
+              <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách xã phường" disabled>▾</button>
+              <ul class="combo-list" role="listbox" hidden></ul>
+            </div>
+            <small class="field-error" data-error="ward"></small>
+          </div>
+          <label class="field">
+            <span>Thêm</span>
+            <input type="text" name="detail" id="checkoutDetailInput" placeholder="số nhà , đường / vị trí gần điểm nhận hàng" required>
+            <small class="field-error" data-error="detail"></small>
+          </label>
+          <label class="checkbox-field" id="saveAddressCheckboxWrap">
+            <input type="checkbox" name="saveAddress" id="saveAddressOnCheckout" checked>
+            <span>Lưu địa chỉ này vào sổ địa chỉ để dùng lần sau</span>
+          </label>
+          <p class="checkout-note" id="guestAddressHint" hidden>Đăng nhập tài khoản Google để đặt hàng an toàn và lưu sổ địa chỉ.</p>
+          <div class="checkout-actions">
+            <button type="button" class="btn-outline" id="backToCartBtn">Quay lại giỏ</button>
+            <button type="button" class="btn-lime" id="ckNextToPayBtn">Tiếp tục →</button>
+          </div>
         </div>
-        <label class="field">
-          <span>Thêm</span>
-          <input type="text" name="detail" id="checkoutDetailInput" placeholder="số nhà , đường / vị trí gần điểm nhận hàng" required>
-          <small class="field-error" data-error="detail"></small>
-        </label>
-        <label class="checkbox-field" id="saveAddressCheckboxWrap">
-          <input type="checkbox" name="saveAddress" id="saveAddressOnCheckout" checked>
-          <span>Lưu địa chỉ này vào sổ địa chỉ để dùng lần sau</span>
-        </label>
-        <p class="checkout-note" id="guestAddressHint" hidden>Đăng nhập tài khoản Google để lưu và chọn lại địa chỉ nhận hàng.</p>
-        <p class="checkout-note">Đơn đặt hàng ở chế độ xem trước (không thu tiền thật).</p>
-        <div class="checkout-actions">
-          <button type="button" class="btn-outline" id="backToCartBtn">Quay lại giỏ</button>
-          <button type="submit" class="btn-lime">Xác nhận đặt hàng</button>
+
+        <!-- Step 2: Payment & Coupon -->
+        <div class="ck-panel" data-ck-panel="2" hidden>
+          <h3 class="checkout-heading">Thanh toán &amp; ghi chú</h3>
+          <div class="pay-method-group" role="radiogroup" aria-label="Phương thức thanh toán">
+            <label class="pay-option is-selected">
+              <input type="radio" name="paymentMethod" value="cod" checked>
+              <div>
+                <strong>Thanh toán khi nhận hàng (COD)</strong>
+                <span>Trả tiền mặt trực tiếp cho đơn vị vận chuyển.</span>
+              </div>
+            </label>
+            <label class="pay-option">
+              <input type="radio" name="paymentMethod" value="vietqr">
+              <div>
+                <strong>Chuyển khoản ngân hàng (VietQR)</strong>
+                <span>Hiển thị mã QR kèm mã đơn hàng. Xác nhận sau khi shop kiểm tra giao dịch.</span>
+              </div>
+            </label>
+          </div>
+          <label class="field">
+            <span>Mã giảm giá (tùy chọn)</span>
+            <input type="text" name="couponCode" id="checkoutCouponInput" placeholder="vd: GACHA10K" autocomplete="off">
+            <small class="field-hint">Hệ thống backend sẽ tự kiểm tra điều kiện và tính giảm giá.</small>
+          </label>
+          <label class="field">
+            <span>Ghi chú đơn hàng (tùy chọn)</span>
+            <textarea name="orderNote" id="checkoutNoteInput" rows="2" class="admin-textarea" placeholder="Lời nhắn cho shop hoặc thời gian nhận hàng..."></textarea>
+          </label>
+          <div class="checkout-actions">
+            <button type="button" class="btn-outline" id="ckBackToInfoBtn">← Quay lại</button>
+            <button type="button" class="btn-lime" id="ckNextToReviewBtn">Kiểm tra đơn →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Order Review & Submit -->
+        <div class="ck-panel" data-ck-panel="3" hidden>
+          <h3 class="checkout-heading">Kiểm tra lại đơn hàng</h3>
+          <div class="ck-review-box" id="ckReviewBox"></div>
+          <p class="checkout-note" id="ckSubmitError" role="alert" style="color:#c81e3a;font-weight:800;" hidden></p>
+          <p class="checkout-note">Giá sản phẩm, phí ship, mã giảm giá và tồn kho được tính lại hoàn toàn trên server để chống sai lệch.</p>
+          <div class="checkout-actions">
+            <button type="button" class="btn-outline" id="ckBackToPayBtn">← Sửa thanh toán</button>
+            <button type="submit" class="btn-lime" id="ckSubmitOrderBtn">Xác nhận đặt hàng</button>
+          </div>
         </div>
       </form>
 
       <div class="order-success" id="orderSuccess" hidden>
         <div class="success-icon" aria-hidden="true">✓</div>
-        <h3>Đã xác nhận đặt hàng</h3>
+        <h3 id="orderSuccessHeading">Đã tạo đơn hàng</h3>
         <p class="order-success-code" id="orderSuccessCode"></p>
         <p id="orderSuccessText"></p>
+        <div class="vietqr-box" id="vietQrBox" hidden>
+          <p class="vietqr-title">Quét mã VietQR để chuyển khoản</p>
+          <img id="vietQrImg" class="vietqr-img" src="" alt="Mã VietQR chuyển khoản đơn hàng" hidden>
+          <div class="vietqr-info" id="vietQrInfo"></div>
+          <p class="vietqr-note"><strong>Lưu ý:</strong> Đơn hàng đang ở trạng thái <strong>Chờ thanh toán</strong> và chỉ được ghi nhận <em>Đã thanh toán</em> sau khi quản trị viên hoặc đối soát ngân hàng xác nhận.</p>
+        </div>
         <div class="order-success-actions">
-          <button type="button" class="btn-lime full-width" id="viewPlacedOrdersBtn">Xem đơn hàng đã đặt</button>
+          <button type="button" class="btn-lime full-width" id="viewPlacedOrdersBtn">Xem đơn hàng của tôi</button>
           <button type="button" class="btn-outline full-width" data-close="cartDrawer">Tiếp tục mua sắm</button>
         </div>
       </div>
@@ -578,8 +677,8 @@
   <!-- Toast Notification -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="shared.js?v=3" defer></script>
-  <script src="app.js?v=12" defer></script>
+  <script src="shared.js?v=4" defer></script>
+  <script src="app.js?v=13" defer></script>
   <script src="megamenu.js?v=2" defer></script>
 </body>
 </html>

@@ -10,7 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
+  <script src="env.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-client.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catMain">Chuyển đến danh sách sản phẩm</a>
@@ -113,6 +116,26 @@
       <!-- Quick-Switch Topic Chips -->
       <div class="cat-chips-bar" id="catChipsBar" role="navigation" aria-label="Đổi nhanh chủ đề móc khóa"></div>
 
+      <!-- Minimal Filter Row (Search, Series, Price Range, In-Stock) -->
+      <div class="cat-filter-row" aria-label="Bộ lọc bổ sung">
+        <input type="search" id="catSearchInput" class="cat-filter-input" placeholder="Tìm tên mẫu hoặc SKU..." aria-label="Tìm sản phẩm trong danh mục">
+        <select id="catSeriesSelect" class="cat-filter-select" aria-label="Lọc theo series">
+          <option value="">Tất cả series</option>
+        </select>
+        <select id="catPriceSelect" class="cat-filter-select" aria-label="Lọc theo khoảng giá">
+          <option value="">Mọi mức giá</option>
+          <option value="0-30000">Dưới 30.000₫</option>
+          <option value="30000-60000">30.000₫ – 60.000₫</option>
+          <option value="60000-9999999">Trên 60.000₫</option>
+        </select>
+        <label class="cat-stock-check">
+          <input type="checkbox" id="catInStockOnly">
+          <span>Chỉ còn hàng</span>
+        </label>
+      </div>
+
+      <!-- Load More Button -->
+
       <!-- Empty State -->
       <section class="products-empty" id="catEmpty" hidden>
         <p class="empty-title">Chưa có mẫu móc khóa nào trong danh mục này</p>
@@ -139,6 +162,9 @@
       </section>
 
       <p class="cat-single-note" id="catSingleNote" hidden>Tất cả sản phẩm hiện có trong danh mục này đã được hiển thị ở mục <strong>Sản phẩm nổi bật</strong> phía trên.</p>
+      <div class="cat-load-more-wrap" id="catLoadMoreWrap" hidden>
+        <button type="button" class="btn-outline" id="catLoadMoreBtn">Xem thêm sản phẩm</button>
+      </div>
     </div>
   </main>
 
@@ -193,8 +219,8 @@
   <!-- Toast Region -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="shared.js?v=3" defer></script>
-  <script src="category.js?v=2" defer></script>
+  <script src="shared.js?v=4" defer></script>
+  <script src="category.js?v=3" defer></script>
   <script src="megamenu.js?v=2" defer></script>
 </body>
 </html>

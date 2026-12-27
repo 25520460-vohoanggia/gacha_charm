@@ -1,8 +1,8 @@
-// Gacha Charm — Interactive Storefront
+// Gacha Charm — Interactive Storefront (Supabase-ready + honest unconfigured mode)
 const S = window.GCShared;
+const B = window.GCBackend;
 const DEFAULT_PRODUCTS = S.DEFAULT_PRODUCTS;
 const DEFAULT_SETTINGS = S.DEFAULT_SETTINGS;
-const PRIMARY_OWNER_EMAIL = S.PRIMARY_OWNER_EMAIL;
 const STORAGE_CART = S.STORAGE_CART;
 const STORAGE_WISH = S.STORAGE_WISH;
 const STORAGE_ORDERS = S.STORAGE_ORDERS;
@@ -11,7 +11,7 @@ const STORAGE_ADDRESSES = S.STORAGE_ADDRESSES;
 const STORAGE_PRODUCTS = S.STORAGE_PRODUCTS;
 const STORAGE_SETTINGS = S.STORAGE_SETTINGS;
 const GOOGLE_CONFIG = S.GOOGLE_CONFIG;
-const ORDER_STATUS_META = S.ORDER_STATUS_META;
+const ORDER_STATUS_META = B?.ORDER_STATUS_META || S.ORDER_STATUS_META;
 const loadJSON = S.loadJSON;
 const escapeHTML = S.escapeHTML;
 const formatDateTime = S.formatDateTime;
@@ -20,8 +20,14 @@ const getInitials = S.getInitials;
 const normalizeEmail = S.normalizeEmail;
 const isVerifiedGoogleUser = (user = state.user) => S.isVerifiedGoogleUser(user);
 const isPrimaryOwner = (user = state.user) => S.isPrimaryOwner(user);
-const getSecondaryOwnerEmails = () => S.getSecondaryOwnerEmails(state.shopSettings);
+const getSecondaryOwnerEmails = () => [];
 const isShopManager = (user = state.user) => S.isShopManager(user, state.shopSettings);
+
+let currentCheckoutStep = 1;
+let currentIdempotencyKey = B?.makeIdempotencyKey ? B.makeIdempotencyKey() : '';
+let dbAddresses = [];
+let dbOrders = [];
+let dbRawSettings = null;
 
 const INFO_CONTENT = {
   shipping: {
@@ -751,59 +757,48 @@ function updateOrdersBadges() {
 }
 
 function renderOrderSteps(status) {
-  if (status === 'returning') {
+  if (status === 'cancelled') {
     return `
       <div class="order-steps" aria-label="Tiến trình đơn hàng">
-        <div class="order-step is-done"><span class="order-step-bar"></span><span>Đã đặt hàng</span></div>
-        <div class="order-step is-done"><span class="order-step-bar"></span><span>Đã bàn giao VC</span></div>
-        <div class="order-step is-returning"><span class="order-step-bar"></span><span>Trả lại kho</span></div>
+        <div class="order-step is-done"><span class="order-step-bar"></span><span>Đã đặt</span></div>
+        <div class="order-step is-returning"><span class="order-step-bar"></span><span>Đã hủy</span></div>
       </div>
     `;
   }
-
-  const step1Done = true;
-  const step2Done = status === 'shipping' || status === 'delivered';
-  const step3Done = status === 'delivered';
-
+  if (status === 'returned' || status === 'returning') {
+    return `
+      <div class="order-steps" aria-label="Tiến trình đơn hàng">
+        <div class="order-step is-done"><span class="order-step-bar"></span><span>Đã đặt</span></div>
+        <div class="order-step is-done"><span class="order-step-bar"></span><span>Vận chuyển</span></div>
+        <div class="order-step is-returning"><span class="order-step-bar"></span><span>Đã trả hàng</span></div>
+      </div>
+    `;
+  }
+  const s2 = ['confirmed', 'processing', 'shipping', 'delivered'].includes(status);
+  const s3 = ['shipping', 'delivered'].includes(status);
+  const s4 = status === 'delivered';
   return `
     <div class="order-steps" aria-label="Tiến trình đơn hàng">
-      <div class="order-step ${step1Done ? 'is-done' : ''}"><span class="order-step-bar"></span><span>Đã đặt hàng</span></div>
-      <div class="order-step ${step2Done ? 'is-done' : ''}"><span class="order-step-bar"></span><span>Đang vận chuyển</span></div>
-      <div class="order-step ${step3Done ? 'is-done is-delivered' : ''}"><span class="order-step-bar"></span><span>Đã giao</span></div>
+      <div class="order-step is-done"><span class="order-step-bar"></span><span>Chờ XN</span></div>
+      <div class="order-step ${s2 ? 'is-done' : ''}"><span class="order-step-bar"></span><span>Đã XN</span></div>
+      <div class="order-step ${s3 ? 'is-done' : ''}"><span class="order-step-bar"></span><span>Đang giao</span></div>
+      <div class="order-step ${s4 ? 'is-done is-delivered' : ''}"><span class="order-step-bar"></span><span>Đã giao</span></div>
     </div>
   `;
 }
 
 function renderOrderActions(order) {
-  switch (order.status) {
-    case 'placed':
-      return `
-        <div class="order-actions">
-          <button type="button" class="order-action-btn order-action-primary" data-order-action="shipping" data-order-id="${escapeHTML(order.id)}">Đơn vị vận chuyển đã nhận hàng</button>
-        </div>
-      `;
-    case 'shipping':
-      return `
-        <div class="order-actions">
-          <button type="button" class="order-action-btn order-action-primary" data-order-action="delivered" data-order-id="${escapeHTML(order.id)}">Xác nhận đã nhận hàng</button>
-          <button type="button" class="order-action-btn order-action-danger" data-order-action="returning" data-order-id="${escapeHTML(order.id)}">Bị trả hàng</button>
-        </div>
-      `;
-    case 'returning':
-      return `
-        <div class="order-actions">
-          <button type="button" class="order-action-btn order-action-secondary" data-order-action="shipping" data-order-id="${escapeHTML(order.id)}">Giao lại đơn hàng</button>
-        </div>
-      `;
-    case 'delivered':
-      return `
-        <div class="order-actions">
-          <button type="button" class="order-action-btn order-action-secondary" data-reorder-id="${escapeHTML(order.id)}">Mua lại đơn này</button>
-        </div>
-      `;
-    default:
-      return '';
+  const btns = [];
+  if (order.paymentMethod === 'vietqr' && order.paymentStatus === 'pending' && order.status !== 'cancelled') {
+    btns.push(`<button type="button" class="order-action-btn order-action-primary" data-show-vietqr="${escapeHTML(order.id)}">Xem mã VietQR</button>`);
   }
+  if (order.status === 'pending' || order.status === 'confirmed') {
+    btns.push(`<button type="button" class="order-action-btn order-action-danger" data-cancel-order-db="${escapeHTML(order.dbId || order.id)}">Hủy đơn hàng</button>`);
+  }
+  if (order.status === 'delivered' || order.status === 'cancelled') {
+    btns.push(`<button type="button" class="order-action-btn order-action-secondary" data-reorder-id="${escapeHTML(order.id)}">Mua lại đơn này</button>`);
+  }
+  return btns.length > 0 ? `<div class="order-actions">${btns.join('')}</div>` : '';
 }
 
 function renderOrders() {
@@ -840,10 +835,14 @@ function renderOrders() {
     .map((order) => {
       const meta = ORDER_STATUS_META[order.status] || ORDER_STATUS_META.placed;
       const highlightClass = state.highlightOrderId === order.id ? 'is-highlight' : '';
+      const payMeta = B?.PAYMENT_STATUS_META?.[order.paymentStatus] || { label: order.paymentStatus || 'Chưa rõ', className: 'pay-unpaid' };
+      const payLabel = order.paymentMethod === 'vietqr' ? 'VietQR' : 'COD';
       const returningAlert =
-        order.status === 'returning'
-          ? '<div class="order-alert">Đơn hàng bị trả hàng và hiện <strong>đang được trả lại kho</strong>.</div>'
-          : '';
+        order.status === 'returning' || order.status === 'returned'
+          ? '<div class="order-alert">Đơn hàng bị trả hàng và đã được cập nhật trạng thái trả hàng.</div>'
+          : order.status === 'cancelled'
+            ? '<div class="order-alert">Đơn hàng đã bị hủy.</div>'
+            : '';
 
       const itemsHTML = order.items
         .map(
@@ -854,7 +853,7 @@ function renderOrders() {
               </div>
               <div class="order-item-meta">
                 <p class="order-item-name">${escapeHTML(item.name)}</p>
-                <p class="order-item-qty">${item.qty} × ${formatVND(item.price)}${item.color ? ` · Màu: ${escapeHTML(item.color)}` : ''}</p>
+                <p class="order-item-qty">${item.qty} × ${formatVND(item.price)}${item.color ? ` · ${escapeHTML(item.color)}` : ''}</p>
               </div>
               <span class="order-item-sub">${formatVND(item.price * item.qty)}</span>
             </div>
@@ -878,7 +877,7 @@ function renderOrders() {
           <div class="order-card-head">
             <div>
               <p class="order-code">#${escapeHTML(order.id)}</p>
-              <p class="order-date">Đặt lúc ${formatDateTime(order.createdAt)}</p>
+              <p class="order-date">${formatDateTime(order.createdAt)} · ${payLabel} · <span class="pay-badge ${payMeta.className}">${escapeHTML(payMeta.label)}</span></p>
             </div>
             <span class="order-status ${meta.className}">${meta.label}</span>
           </div>
@@ -1190,90 +1189,32 @@ function setupLocationPair(provinceWrapSelector, wardWrapSelector) {
 const checkoutLocation = setupLocationPair('[data-combo="checkout-province"]', '[data-combo="checkout-ward"]');
 const addrLocation = setupLocationPair('[data-combo="addr-province"]', '[data-combo="addr-ward"]');
 
-let googleTokenClient = null;
-let gisRetryTimer = null;
-
 function initGoogleIdentity() {
-  const hasRealClientId = Boolean(GOOGLE_CONFIG.clientId && GOOGLE_CONFIG.clientId.trim());
-  if (!hasRealClientId) {
-    authConfigNote.textContent =
-      'Chưa gắn Google OAuth Client ID — bấm vào thẻ Google để thử luồng xem trước.';
+  if (!B?.isConfigured()) {
+    authConfigNote.innerHTML = 'Chưa kết nối Supabase backend. Điền <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> vào <code>env.js</code> hoặc Vercel Env để bật đăng nhập Google thật.';
     return;
   }
-
-  authConfigNote.textContent = 'Xác thực an toàn qua Google OAuth 2.0 (chỉ dùng Client ID công khai).';
-  if (!window.google?.accounts?.oauth2) {
-    clearTimeout(gisRetryTimer);
-    gisRetryTimer = setTimeout(initGoogleIdentity, 400);
-    return;
-  }
-
-  if (googleTokenClient) return;
-
-  try {
-    googleTokenClient = window.google.accounts.oauth2.initTokenClient({
-      client_id: GOOGLE_CONFIG.clientId.trim(),
-      scope: 'openid email profile',
-      callback: async (tokenResponse) => {
-        if (tokenResponse?.error || !tokenResponse?.access_token) {
-          showToast('Đăng nhập Google đã bị hủy hoặc chưa hoàn tất.');
-          return;
-        }
-        try {
-          const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-            headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-          });
-          if (!res.ok) throw new Error('userinfo_failed');
-          const info = await res.json();
-          if (!info?.email) throw new Error('no_email');
-          if (info.email_verified === false) {
-            showToast('Email Google này chưa được xác minh.');
-            return;
-          }
-          completeSignIn({
-            name: info.name || info.email.split('@')[0],
-            email: info.email,
-            picture: info.picture || '',
-            provider: 'google',
-            emailVerified: info.email_verified === true,
-          });
-        } catch {
-          showToast('Không thể lấy thông tin tài khoản Google. Vui lòng thử lại.');
-        }
-      },
-    });
-  } catch {
-    googleTokenClient = null;
-  }
+  authConfigNote.textContent = 'Xác thực an toàn qua Supabase Auth (Google OAuth 2.0 + PostgreSQL RLS).';
 }
 
-function completeSignIn(user) {
-  state.user = user;
-  const list = getAddresses();
-  const preferred = list.find((a) => a.isDefault) || list[0] || null;
-  state.selectedCheckoutAddressId = preferred ? preferred.id : null;
-  googlePreviewForm.hidden = true;
-  googlePreviewForm.reset();
-  saveState();
-  renderAccount();
-  renderAddresses();
-  renderCheckoutAddresses();
-  applyShopSettingsUI();
-  showToast(`Đã đăng nhập: ${user.name}`);
+function completeSignIn() {
+  // Handled exclusively by Supabase Auth session & onAuthStateChange
 }
 
-function signOut() {
-  if (window.google?.accounts?.id && GOOGLE_CONFIG.clientId) {
-    window.google.accounts.id.disableAutoSelect();
+async function signOut() {
+  if (B?.isConfigured()) {
+    await B.signOut().catch(() => {});
   }
   state.user = null;
+  dbAddresses = [];
+  dbOrders = [];
   state.selectedCheckoutAddressId = null;
   addressForm.hidden = true;
   addressForm.reset();
-  saveState();
   renderAccount();
   renderAddresses();
   renderCheckoutAddresses();
+  updateOrdersBadges();
   applyShopSettingsUI();
   showToast('Đã đăng xuất tài khoản');
 }
@@ -1297,13 +1238,11 @@ function renderAccount() {
     profileEmail.textContent = state.user.email;
     const manager = isShopManager(state.user);
     if (isPrimaryOwner(state.user)) {
-      profileAuthBadge.textContent = 'Quản lý chính · Google';
+      profileAuthBadge.textContent = 'Owner · Supabase Auth';
     } else if (manager) {
-      profileAuthBadge.textContent = 'Quản lý phụ · Google';
-    } else if (state.user.provider === 'google') {
-      profileAuthBadge.textContent = 'Đã xác thực Google';
+      profileAuthBadge.textContent = `${B?.ROLE_LABELS?.[state.user.role] || 'Quản lý'} · Supabase Auth`;
     } else {
-      profileAuthBadge.textContent = 'Xem trước cục bộ';
+      profileAuthBadge.textContent = 'Khách hàng · Đã xác thực Google';
     }
     profileAuthBadge.classList.toggle('is-manager', manager);
 
@@ -1364,8 +1303,18 @@ function saveAddressRecord({ label, fullName, phone, province, ward, detail, add
   return newItem;
 }
 
-function setDefaultAddress(addressId) {
+async function setDefaultAddress(addressId) {
   if (!state.user) return;
+  if (B?.isConfigured()) {
+    try {
+      await B.setDefaultAddress(addressId);
+      await loadSupabaseState();
+      showToast('Đã chọn địa chỉ nhận hàng mặc định');
+    } catch (err) {
+      showToast(B.friendlyError(err));
+    }
+    return;
+  }
   const list = getAddresses().map((item) => ({
     ...item,
     isDefault: item.id === addressId,
@@ -1377,8 +1326,18 @@ function setDefaultAddress(addressId) {
   showToast('Đã chọn địa chỉ nhận hàng mặc định');
 }
 
-function deleteAddress(addressId) {
+async function deleteAddress(addressId) {
   if (!state.user) return;
+  if (B?.isConfigured()) {
+    try {
+      await B.deleteAddress(addressId);
+      await loadSupabaseState();
+      showToast('Đã xóa địa chỉ nhận hàng');
+    } catch (err) {
+      showToast(B.friendlyError(err));
+    }
+    return;
+  }
   const current = getAddresses();
   const target = current.find((item) => item.id === addressId);
   if (!target) return;
@@ -1536,18 +1495,16 @@ document.getElementById('mobileCartBtn').addEventListener('click', () => {
   openOverlay('cartDrawer');
 });
 
-googleSignInBtn.addEventListener('click', () => {
-  if (GOOGLE_CONFIG.clientId && GOOGLE_CONFIG.clientId.trim()) {
-    initGoogleIdentity();
-    if (googleTokenClient) {
-      googleTokenClient.requestAccessToken({ prompt: 'select_account' });
-    } else {
-      showToast('Đang tải Google Sign-In, vui lòng đợi giây lát rồi bấm lại.');
-    }
+googleSignInBtn.addEventListener('click', async () => {
+  if (!B?.isConfigured()) {
+    showToast('Chưa cấu hình Supabase — hãy thêm SUPABASE_URL & SUPABASE_ANON_KEY vào env.js.');
     return;
   }
-  googlePreviewForm.hidden = false;
-  googlePreviewForm.querySelector('input[name="displayName"]').focus();
+  try {
+    await B.signInWithGoogle();
+  } catch (err) {
+    showToast(B.friendlyError(err));
+  }
 });
 
 cancelGooglePreviewBtn.addEventListener('click', () => {
@@ -1557,29 +1514,7 @@ cancelGooglePreviewBtn.addEventListener('click', () => {
 
 googlePreviewForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const data = new FormData(googlePreviewForm);
-  const displayName = String(data.get('displayName') || '').trim();
-  const email = String(data.get('email') || '').trim().toLowerCase();
-
-  const errors = {
-    displayName: displayName.length < 2 ? 'Vui lòng nhập tên hiển thị.' : '',
-    email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Vui lòng nhập email hợp lệ.' : '',
-  };
-
-  Object.entries(errors).forEach(([field, msg]) => {
-    const el = googlePreviewForm.querySelector(`[data-auth-error="${field}"]`);
-    if (el) el.textContent = msg;
-  });
-
-  if (Object.values(errors).some(Boolean)) return;
-
-  completeSignIn({
-    name: displayName,
-    email,
-    picture: '',
-    provider: 'preview',
-    emailVerified: false,
-  });
+  showToast('Đăng nhập giả lập đã được tắt vì lý do bảo mật. Vui lòng cấu hình Supabase Auth.');
 });
 
 signOutBtn.addEventListener('click', signOut);
@@ -1637,7 +1572,7 @@ addressForm.addEventListener('submit', async (e) => {
 
   const errors = {
     fullName: fullName.length < 2 ? 'Vui lòng nhập họ và tên.' : '',
-    phone: phone.length < 8 ? 'Vui lòng nhập số điện thoại hợp lệ.' : '',
+    phone: !B.isValidVNPhone(phone) ? 'Số điện thoại Việt Nam chưa hợp lệ (vd: 0912345678).' : '',
     province: !province ? 'Vui lòng chọn tỉnh / thành phố.' : '',
     ward: !ward ? 'Vui lòng chọn xã / phường.' : '',
     detail: detail.length < 3 ? 'Vui lòng điền số nhà, đường / vị trí gần điểm nhận hàng.' : '',
@@ -1650,8 +1585,17 @@ addressForm.addEventListener('submit', async (e) => {
 
   if (Object.values(errors).some(Boolean)) return;
 
-  const saved = saveAddressRecord({ label, fullName, phone, province, ward, detail, isDefault });
-  if (saved.isDefault) {
+  const saved = B?.isConfigured()
+    ? await B.saveAddress({ label, fullName, phone, province, ward, detail, isDefault }).then(async (row) => {
+      await loadSupabaseState();
+      return row;
+    }).catch((err) => {
+      showToast(B.friendlyError(err));
+      return null;
+    })
+    : saveAddressRecord({ label, fullName, phone, province, ward, detail, isDefault });
+  if (!saved) return;
+  if (saved.isDefault || saved.is_default) {
     state.selectedCheckoutAddressId = saved.id;
   }
   addressForm.reset();
@@ -1704,10 +1648,37 @@ document.querySelectorAll('[data-orders-tab]').forEach((tabBtn) => {
   });
 });
 
-ordersBody.addEventListener('click', (e) => {
-  const actionBtn = e.target.closest('[data-order-action]');
-  if (actionBtn) {
-    updateOrderStatus(actionBtn.dataset.orderId, actionBtn.dataset.orderAction);
+ordersBody.addEventListener('click', async (e) => {
+  const cancelBtn = e.target.closest('[data-cancel-order-db]');
+  if (cancelBtn) {
+    if (!B?.isConfigured() || !state.user) {
+      showToast('Vui lòng đăng nhập Supabase để hủy đơn.');
+      return;
+    }
+    try {
+      await B.cancelMyOrder(cancelBtn.dataset.cancelOrderDb, 'Khách hàng hủy đơn qua giao diện web');
+      await loadSupabaseState();
+      renderOrders();
+      showToast('Đã hủy đơn hàng và hoàn lại tồn kho.');
+    } catch (err) {
+      showToast(B.friendlyError(err));
+    }
+    return;
+  }
+  const qrBtn = e.target.closest('[data-show-vietqr]');
+  if (qrBtn) {
+    const order = state.orders.find((o) => o.id === qrBtn.dataset.showVietqr);
+    if (!order) return;
+    closeOverlay('ordersDrawer');
+    openOverlay('cartDrawer');
+    checkoutForm.hidden = true;
+    cartBody.hidden = true;
+    cartFooter.hidden = true;
+    document.getElementById('orderSuccessHeading').textContent = 'Thanh toán VietQR';
+    orderSuccessCode.textContent = `Mã đơn: #${order.id}`;
+    orderSuccessText.textContent = `Số tiền cần thanh toán: ${formatVND(order.total)}.`;
+    showVietQrPanel(order.id, order.total);
+    orderSuccess.hidden = false;
     return;
   }
   const reorderBtn = e.target.closest('[data-reorder-id]');
@@ -1893,10 +1864,104 @@ cartBody.addEventListener('click', (e) => {
   }
 });
 
+function goCheckoutStep(step) {
+  currentCheckoutStep = step;
+  checkoutForm.querySelectorAll('[data-ck-panel]').forEach((panel) => {
+    panel.hidden = Number(panel.dataset.ckPanel) !== step;
+  });
+  checkoutForm.querySelectorAll('[data-ck-ind]').forEach((ind) => {
+    const n = Number(ind.dataset.ckInd);
+    ind.classList.toggle('is-active', n === step);
+    ind.classList.toggle('is-done', n < step);
+  });
+}
+
+function validateCheckoutStep1() {
+  const data = new FormData(checkoutForm);
+  const fullName = String(data.get('fullName') || '').trim();
+  const phone = String(data.get('phone') || '').trim();
+  const { province, ward } = checkoutLocation.getValue();
+  const detail = String(checkoutDetailInput.value || '').trim();
+
+  const errors = {
+    fullName: fullName.length < 2 ? 'Vui lòng nhập họ và tên.' : '',
+    phone: !B.isValidVNPhone(phone) ? 'Số điện thoại Việt Nam chưa hợp lệ (vd: 0912345678).' : '',
+    province: !province ? 'Vui lòng chọn tỉnh / thành phố.' : '',
+    ward: !ward ? 'Vui lòng chọn xã / phường.' : '',
+    detail: detail.length < 3 ? 'Vui lòng điền số nhà, đường / vị trí gần điểm nhận hàng.' : '',
+  };
+  Object.entries(errors).forEach(([field, msg]) => {
+    const el = checkoutForm.querySelector(`[data-error="${field}"]`);
+    if (el) el.textContent = msg;
+  });
+  return !Object.values(errors).some(Boolean);
+}
+
+function renderCheckoutReview() {
+  const box = document.getElementById('ckReviewBox');
+  if (!box) return;
+  const data = new FormData(checkoutForm);
+  const fullName = String(data.get('fullName') || '').trim();
+  const phone = String(data.get('phone') || '').trim();
+  const { province, ward } = checkoutLocation.getValue();
+  const detail = String(checkoutDetailInput.value || '').trim();
+  const paymentMethod = data.get('paymentMethod') === 'vietqr' ? 'vietqr' : 'cod';
+  const couponCode = String(data.get('couponCode') || '').trim().toUpperCase();
+  const entries = getCartEntries();
+  const subtotal = entries.reduce((sum, it) => sum + it.product.price * it.qty, 0);
+  const shipping = subtotal >= getFreeShipThreshold() ? 0 : getShippingFee();
+  const estTotal = subtotal + shipping;
+
+  const itemsHTML = entries.map((it) => `
+    <div class="ck-rev-line">
+      <span>${escapeHTML(it.product.name)}${it.color ? ` (${escapeHTML(it.color)})` : ''} × ${it.qty}</span>
+      <strong>${formatVND(it.product.price * it.qty)}</strong>
+    </div>
+  `).join('');
+
+  box.innerHTML = `
+    <div class="ck-rev-sec">
+      <strong>Người nhận:</strong> ${escapeHTML(fullName)} · ${escapeHTML(phone)}<br>
+      <strong>Địa chỉ:</strong> ${escapeHTML(composeFullAddress({ detail, ward, province }))}<br>
+      <strong>Thanh toán:</strong> ${paymentMethod === 'vietqr' ? 'Chuyển khoản ngân hàng (VietQR)' : 'Thanh toán khi nhận hàng (COD)'}
+      ${couponCode ? `<br><strong>Mã giảm giá:</strong> ${escapeHTML(couponCode)} (server sẽ kiểm tra)` : ''}
+    </div>
+    <div class="ck-rev-items">${itemsHTML}</div>
+    <div class="ck-rev-line"><span>Tạm tính</span><strong>${formatVND(subtotal)}</strong></div>
+    <div class="ck-rev-line"><span>Phí ship (dự kiến)</span><span>${shipping === 0 ? 'Miễn phí' : formatVND(shipping)}</span></div>
+    <div class="ck-rev-line grand"><span>Tổng tạm tính</span><strong>${formatVND(estTotal)}</strong></div>
+  `;
+}
+
+document.getElementById('ckNextToPayBtn')?.addEventListener('click', async () => {
+  await loadVNLocations();
+  if (!validateCheckoutStep1()) return;
+  goCheckoutStep(2);
+});
+document.getElementById('ckBackToInfoBtn')?.addEventListener('click', () => goCheckoutStep(1));
+document.getElementById('ckNextToReviewBtn')?.addEventListener('click', () => {
+  renderCheckoutReview();
+  const errEl = document.getElementById('ckSubmitError');
+  if (errEl) errEl.hidden = true;
+  goCheckoutStep(3);
+});
+document.getElementById('ckBackToPayBtn')?.addEventListener('click', () => goCheckoutStep(2));
+
+checkoutForm.addEventListener('change', (e) => {
+  if (e.target.name === 'paymentMethod') {
+    checkoutForm.querySelectorAll('.pay-option').forEach((opt) => {
+      const radio = opt.querySelector('input[type="radio"]');
+      opt.classList.toggle('is-selected', Boolean(radio?.checked));
+    });
+  }
+});
+
 checkoutBtn.addEventListener('click', () => {
   cartBody.hidden = true;
   cartFooter.hidden = true;
   checkoutForm.hidden = false;
+  currentIdempotencyKey = B.makeIdempotencyKey();
+  goCheckoutStep(1);
   loadVNLocations();
 
   const list = getAddresses();
@@ -1925,137 +1990,137 @@ backToCartBtn.addEventListener('click', () => {
   cartFooter.hidden = false;
 });
 
+function showVietQrPanel(orderCode, amount) {
+  const qrBox = document.getElementById('vietQrBox');
+  const qrImg = document.getElementById('vietQrImg');
+  const qrInfo = document.getElementById('vietQrInfo');
+  if (!qrBox || !qrImg || !qrInfo) return;
+
+  const url = B.buildVietQrUrl(dbRawSettings, amount, orderCode);
+  qrBox.hidden = false;
+  if (url) {
+    qrImg.src = url;
+    qrImg.hidden = false;
+    qrInfo.innerHTML = `
+      <div><strong>Ngân hàng:</strong> ${escapeHTML(dbRawSettings.vietqr_bank_name || dbRawSettings.vietqr_bank_id)}</div>
+      <div><strong>Số tài khoản:</strong> ${escapeHTML(dbRawSettings.vietqr_account_no)}</div>
+      <div><strong>Chủ tài khoản:</strong> ${escapeHTML(dbRawSettings.vietqr_account_name || 'Chưa cập nhật')}</div>
+      <div><strong>Số tiền:</strong> ${formatVND(amount)}</div>
+      <div><strong>Nội dung CK:</strong> <code>${escapeHTML(orderCode)}</code></div>
+    `;
+  } else {
+    qrImg.hidden = true;
+    qrInfo.innerHTML = `
+      <div><strong>Nội dung CK:</strong> <code>${escapeHTML(orderCode)}</code></div>
+      <div><strong>Số tiền:</strong> ${formatVND(amount)}</div>
+      <div style="color:#c81e3a;">Cửa hàng chưa điền thông tin tài khoản VietQR trong <em>Admin → Cài đặt</em>. Vui lòng liên hệ shop để hoàn tất chuyển khoản.</div>
+    `;
+  }
+}
+
 checkoutForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   await loadVNLocations();
+  if (!validateCheckoutStep1()) {
+    goCheckoutStep(1);
+    return;
+  }
+
+  const errEl = document.getElementById('ckSubmitError');
+  const submitBtn = document.getElementById('ckSubmitOrderBtn');
+  const setErr = (msg) => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.hidden = !msg;
+    }
+    if (msg) showToast(msg);
+  };
+  setErr('');
+
+  if (!B?.isConfigured()) {
+    setErr('Chưa kết nối Supabase backend nên chưa thể tạo đơn hàng thật. Vui lòng cấu hình SUPABASE_URL & SUPABASE_ANON_KEY.');
+    return;
+  }
+  if (!state.user) {
+    setErr('Vui lòng đăng nhập tài khoản Google trước khi đặt hàng.');
+    openOverlay('accountDrawer');
+    return;
+  }
+
+  const entries = getCartEntries();
+  if (entries.length === 0) {
+    setErr('Giỏ hàng đang trống.');
+    return;
+  }
+
   const data = new FormData(checkoutForm);
   const fullName = String(data.get('fullName') || '').trim();
   const phone = String(data.get('phone') || '').trim();
   const { province, ward } = checkoutLocation.getValue();
   const detail = String(checkoutDetailInput.value || '').trim();
-
-  const errors = {
-    fullName: fullName.length < 2 ? 'Vui lòng nhập họ và tên.' : '',
-    phone: phone.length < 8 ? 'Vui lòng nhập số điện thoại hợp lệ.' : '',
-    province: !province ? 'Vui lòng chọn tỉnh / thành phố.' : '',
-    ward: !ward ? 'Vui lòng chọn xã / phường.' : '',
-    detail: detail.length < 3 ? 'Vui lòng điền số nhà, đường / vị trí gần điểm nhận hàng.' : '',
-  };
-
-  Object.entries(errors).forEach(([field, msg]) => {
-    const el = checkoutForm.querySelector(`[data-error="${field}"]`);
-    if (el) el.textContent = msg;
-  });
-
-  if (Object.values(errors).some(Boolean)) return;
-
   const address = composeFullAddress({ detail, ward, province });
+  const paymentMethod = data.get('paymentMethod') === 'vietqr' ? 'vietqr' : 'cod';
+  const couponCode = String(data.get('couponCode') || '').trim().toUpperCase();
+  const note = String(data.get('orderNote') || '').trim();
 
-  if (state.user && saveAddressOnCheckout.checked) {
-    saveAddressRecord({
-      label: 'Nhà riêng',
-      fullName,
-      phone,
-      province,
-      ward,
-      detail,
-      address,
-      isDefault: getAddresses().length === 0,
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang xử lý...';
+  }
+
+  try {
+    if (saveAddressOnCheckout.checked) {
+      await B.saveAddress({ label: 'Nhà riêng', fullName, phone, province, ward, detail, isDefault: dbAddresses.length === 0 }).catch(() => {});
+    }
+
+    const result = await B.createOrder({
+      items: entries.map((it) => {
+        const variant = it.color && Array.isArray(it.product.variants)
+          ? it.product.variants.find((v) => v.name === it.color)
+          : null;
+        return {
+          productId: it.product.id,
+          variantId: variant?.id || null,
+          quantity: it.qty,
+        };
+      }),
+      recipientName: fullName,
+      recipientPhone: phone,
+      shippingAddress: address,
+      paymentMethod,
+      couponCode,
+      note,
+      idempotencyKey: currentIdempotencyKey,
     });
-  }
 
-  // Re-sync latest products & validate stock before creating order
-  state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
-  const entries = getCartEntries();
-  if (entries.length === 0) {
-    showToast('Giỏ hàng đang trống');
+    state.cart = {};
+    S.saveJSON(STORAGE_CART, state.cart);
+    await loadSupabaseState();
+
+    checkoutForm.reset();
+    checkoutLocation.reset();
     checkoutForm.hidden = true;
-    cartBody.hidden = false;
-    updateCartUI();
-    return;
-  }
+    cartFooter.hidden = true;
+    cartBody.hidden = true;
 
-  const requestedByProduct = {};
-  for (const entry of entries) {
-    requestedByProduct[entry.product.id] = (requestedByProduct[entry.product.id] || 0) + entry.qty;
-  }
-  for (const [pid, reqQty] of Object.entries(requestedByProduct)) {
-    const prod = state.products.find((p) => p.id === pid);
-    const stock = S.getProductStock(prod);
-    if (stock === 0) {
-      showToast(`"${prod?.name || 'Sản phẩm'}" đã hết hàng`);
-      checkoutForm.hidden = true;
-      cartBody.hidden = false;
-      renderProducts();
-      updateCartUI();
-      return;
+    const qrBox = document.getElementById('vietQrBox');
+    if (qrBox) qrBox.hidden = true;
+    document.getElementById('orderSuccessHeading').textContent =
+      paymentMethod === 'vietqr' ? 'Đơn hàng đang chờ thanh toán' : 'Đã tạo đơn hàng COD';
+    orderSuccessCode.textContent = `Mã đơn: #${result.order_code}`;
+    orderSuccessText.textContent = `Cảm ơn ${fullName}! Tổng tiền được server xác nhận là ${formatVND(result.total_amount)}.`;
+    if (paymentMethod === 'vietqr') {
+      showVietQrPanel(result.order_code, result.total_amount);
     }
-    if (reqQty > stock) {
-      showToast(`Số lượng không đủ cho "${prod?.name || 'sản phẩm'}" (chỉ còn ${stock})`);
-      checkoutForm.hidden = true;
-      cartBody.hidden = false;
-      renderProducts();
-      updateCartUI();
-      return;
+    orderSuccess.hidden = false;
+  } catch (err) {
+    setErr(B.friendlyError(err));
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Xác nhận đặt hàng';
     }
   }
-
-  // Deduct stock automatically
-  for (const [pid, reqQty] of Object.entries(requestedByProduct)) {
-    const prod = state.products.find((p) => p.id === pid);
-    if (prod) {
-      prod.stock = Math.max(0, S.getProductStock(prod) - reqQty);
-    }
-  }
-
-  const subtotal = entries.reduce((sum, item) => sum + item.product.price * item.qty, 0);
-  const shipping = subtotal >= getFreeShipThreshold() ? 0 : getShippingFee();
-  const total = subtotal + shipping;
-  const now = new Date().toISOString();
-  const newOrder = {
-    id: generateOrderId(),
-    createdAt: now,
-    updatedAt: now,
-    customer: { fullName, phone, address },
-    items: entries.map(({ product, qty, color }) => ({
-      id: product.id,
-      name: product.name,
-      series: product.series,
-      image: product.image,
-      bg: product.bg,
-      price: product.price,
-      qty,
-      color: color || '',
-    })),
-    subtotal,
-    shipping,
-    total,
-    status: 'placed',
-    history: [
-      {
-        status: 'placed',
-        label: ORDER_STATUS_META.placed.label,
-        note: 'Đơn hàng đã được xác nhận và đang chờ bàn giao cho đơn vị vận chuyển.',
-        at: now,
-      },
-    ],
-  };
-
-  state.orders.unshift(newOrder);
-  state.highlightOrderId = newOrder.id;
-  state.cart = {};
-  saveState();
-  renderProducts();
-  updateCartUI();
-  updateOrdersBadges();
-  checkoutForm.reset();
-  checkoutLocation.reset();
-  checkoutForm.hidden = true;
-  cartFooter.hidden = true;
-  cartBody.hidden = true;
-  orderSuccessCode.textContent = `Mã đơn: #${newOrder.id}`;
-  orderSuccessText.textContent = `Cảm ơn ${fullName}! Đơn hàng trị giá ${formatVND(total)} đã được lưu vào mục Đơn đã đặt.`;
-  orderSuccess.hidden = false;
 });
 
 document.addEventListener('keydown', (e) => {
@@ -2090,7 +2155,103 @@ window.addEventListener('storage', () => {
   renderCheckoutAddresses();
 });
 
-// Handle deep-link query params from product.html (?cat=..., ?tag=..., ?series=..., ?badge=..., ?sort=..., ?open=...)
+async function loadSupabaseState() {
+  const notice = document.getElementById('backendNotice');
+  if (!B?.isConfigured()) {
+    if (notice) notice.hidden = false;
+    return;
+  }
+  if (notice) notice.hidden = true;
+
+  try {
+    const [settings, prodRes, userCtx] = await Promise.all([
+      B.fetchStoreSettings().catch(() => null),
+      B.fetchProducts({ sort: 'newest' }),
+      B.getCurrentUserContext().catch(() => null),
+    ]);
+
+    if (settings) {
+      dbRawSettings = settings;
+      state.shopSettings = {
+        announcement: settings.announcement || DEFAULT_SETTINGS.announcement,
+        shippingFee: Number(settings.shipping_fee) || 25000,
+        freeShipThreshold: Number(settings.free_ship_threshold) || 250000,
+      };
+    }
+
+    if (Array.isArray(prodRes?.items) && prodRes.items.length > 0) {
+      state.products = prodRes.items;
+    }
+
+    state.user = userCtx;
+    if (userCtx) {
+      const [addrs, orders] = await Promise.all([
+        B.fetchAddresses().catch(() => []),
+        B.fetchMyOrders().catch(() => []),
+      ]);
+      dbAddresses = addrs.map((a) => ({
+        id: a.id,
+        label: a.label || 'Nhà riêng',
+        fullName: a.recipient_name,
+        phone: a.phone,
+        province: a.province,
+        ward: a.ward,
+        detail: a.detail,
+        address: composeFullAddress({ detail: a.detail, ward: a.ward, province: a.province }),
+        isDefault: Boolean(a.is_default),
+      }));
+      dbOrders = orders.map((o) => ({
+        id: o.order_code,
+        dbId: o.id,
+        createdAt: o.created_at,
+        updatedAt: o.updated_at,
+        customer: { fullName: o.recipient_name, phone: o.recipient_phone, address: o.shipping_address },
+        items: (o.order_items || []).map((it) => ({
+          id: it.product_id,
+          name: it.product_name_snapshot,
+          color: it.variant_snapshot || '',
+          image: it.image_snapshot || 'assets/illustrations/gallery/spec-acrylic.svg',
+          bg: '#FFF8E7',
+          price: Number(it.unit_price),
+          qty: Number(it.quantity),
+        })),
+        subtotal: Number(o.subtotal),
+        shipping: Number(o.shipping_fee),
+        total: Number(o.total_amount),
+        paymentMethod: o.payment_method,
+        paymentStatus: o.payment_status,
+        status: o.order_status,
+        history: (o.order_status_history || []).map((h) => ({
+          status: h.new_status,
+          label: ORDER_STATUS_META[h.new_status]?.label || h.new_status,
+          note: h.note || '',
+          at: h.created_at,
+        })),
+      }));
+      state.orders = dbOrders;
+      if (state.user) {
+        const key = getAccountKey();
+        if (key) state.addressesByUser[key] = dbAddresses;
+      }
+    } else {
+      dbAddresses = [];
+      dbOrders = [];
+      state.orders = [];
+    }
+  } catch (err) {
+    showToast(B.friendlyError(err));
+  }
+
+  applyShopSettingsUI();
+  renderProducts();
+  updateCartUI();
+  updateOrdersBadges();
+  renderAccount();
+  renderAddresses();
+  renderCheckoutAddresses();
+}
+
+// Handle deep-link query params (?open=cart|checkout|orders|account|search)
 (function handleQueryParams() {
   const qp = new URLSearchParams(window.location.search);
   const cat = qp.get('cat');
@@ -2113,6 +2274,7 @@ window.addEventListener('storage', () => {
     window.location.replace(`category.html?cat=${encodeURIComponent(cat)}`);
     return;
   }
+
   applyShopSettingsUI();
   renderProducts();
   updateCartUI();
@@ -2120,6 +2282,15 @@ window.addEventListener('storage', () => {
   renderAccount();
   renderAddresses();
   loadVNLocations();
+  loadSupabaseState();
+
+  if (B?.isConfigured()) {
+    B.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED') {
+        loadSupabaseState();
+      }
+    });
+  }
 
   if (open === 'cart') {
     openOverlay('cartDrawer');
