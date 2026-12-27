@@ -39,8 +39,13 @@
 
   function getEnv() {
     const raw = globalScope.GC_ENV || {};
+    const cleanUrl = String(raw.SUPABASE_URL || '')
+      .trim()
+      .replace(/\/rest\/v1\/?$/i, '')
+      .replace(/\/auth\/v1\/?$/i, '')
+      .replace(/\/+$/, '');
     return {
-      url: String(raw.SUPABASE_URL || '').trim(),
+      url: cleanUrl,
       anonKey: String(raw.SUPABASE_ANON_KEY || '').trim(),
     };
   }
