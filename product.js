@@ -29,6 +29,7 @@ const openAdminHeaderBtn = document.getElementById('openAdminHeaderBtn');
 
 const pdBreadcrumbCat = document.getElementById('pdBreadcrumbCat');
 const pdBreadcrumbName = document.getElementById('pdBreadcrumbName');
+const pdLoading = document.getElementById('pdLoading');
 const pdNotFound = document.getElementById('pdNotFound');
 const pdLayout = document.getElementById('pdLayout');
 const pdStage = document.getElementById('pdStage');
@@ -396,6 +397,7 @@ function renderWishlistBtn() {
 
 function renderProductPage() {
   syncHeaderUI();
+  if (pdLoading) pdLoading.hidden = true;
 
   const product = getVisibleProducts().find((p) => p.id === productId || p.slug === productId);
   state.product = product || null;
@@ -491,10 +493,12 @@ function stepLightbox(delta) {
 }
 
 function addCurrentToCart(redirectToCheckout = false) {
-  // Always sync latest stock from localStorage before adding
-  state.products = S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null));
+  // Never overwrite live Supabase products with legacy localStorage defaults
+  if (!B?.isConfigured()) {
+    state.products = S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null));
+  }
   state.cart = S.loadJSON(S.STORAGE_CART, {});
-  const freshProduct = state.products.find((p) => p.id === productId);
+  const freshProduct = state.products.find((p) => p.id === productId || p.slug === productId);
   if (!freshProduct || freshProduct.visible === false) {
     renderProductPage();
     return;
@@ -702,18 +706,30 @@ document.addEventListener('keydown', (e) => {
 
 // Live sync with storefront & admin across tabs
 window.addEventListener('storage', () => {
-  state.products = S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null));
-  state.shopSettings = { ...S.DEFAULT_SETTINGS, ...S.loadJSON(S.STORAGE_SETTINGS, {}) };
   state.cart = S.loadJSON(S.STORAGE_CART, {});
   state.wishlist = S.loadJSON(S.STORAGE_WISH, []);
-  state.orders = S.loadJSON(S.STORAGE_ORDERS, []);
-  state.user = S.loadJSON(S.STORAGE_USER, null);
+  if (!B?.isConfigured()) {
+    state.products = S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null));
+    state.shopSettings = { ...S.DEFAULT_SETTINGS, ...S.loadJSON(S.STORAGE_SETTINGS, {}) };
+    state.orders = S.loadJSON(S.STORAGE_ORDERS, []);
+    state.user = S.loadJSON(S.STORAGE_USER, null);
+  }
   setStockAlert('');
   renderProductPage();
 });
 
 async function bootstrapProductBackend() {
-  if (!B?.isConfigured()) return;
+  if (!B?.isConfigured()) {
+    renderProductPage();
+    return;
+  }
+  // Show clean loading skeleton instead of flashing "Không tìm thấy sản phẩm" while Supabase responds
+  if (pdLoading) pdLoading.hidden = false;
+  pdNotFound.hidden = true;
+  pdLayout.hidden = true;
+  pdRelatedSection.hidden = true;
+  syncHeaderUI();
+
   try {
     const [settings, prod, prodRes, userCtx] = await Promise.all([
       B.fetchStoreSettings().catch(() => null),
@@ -742,8 +758,8 @@ async function bootstrapProductBackend() {
     renderProductPage();
   } catch (err) {
     showToast(B.friendlyError(err));
+    renderProductPage();
   }
 }
 
-renderProductPage();
 bootstrapProductBackend();

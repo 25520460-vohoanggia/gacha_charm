@@ -287,7 +287,9 @@ function handleGridClick(e) {
   const addBtn = e.target.closest('[data-add-cart]');
   if (addBtn) {
     const pid = addBtn.dataset.addCart;
-    state.products = S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null));
+    if (!B?.isConfigured()) {
+      state.products = S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null));
+    }
     const product = state.products.find((p) => p.id === pid);
     if (!product) return;
     if (S.isOutOfStock(product)) {
@@ -397,12 +399,14 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('storage', () => {
-  state.products = S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null));
-  state.shopSettings = { ...S.DEFAULT_SETTINGS, ...S.loadJSON(S.STORAGE_SETTINGS, {}) };
   state.cart = S.loadJSON(S.STORAGE_CART, {});
   state.wishlist = S.loadJSON(S.STORAGE_WISH, []);
-  state.orders = S.loadJSON(S.STORAGE_ORDERS, []);
-  state.user = S.loadJSON(S.STORAGE_USER, null);
+  if (!B?.isConfigured()) {
+    state.products = S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null));
+    state.shopSettings = { ...S.DEFAULT_SETTINGS, ...S.loadJSON(S.STORAGE_SETTINGS, {}) };
+    state.orders = S.loadJSON(S.STORAGE_ORDERS, []);
+    state.user = S.loadJSON(S.STORAGE_USER, null);
+  }
   renderPage();
 });
 

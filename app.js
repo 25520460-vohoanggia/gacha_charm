@@ -547,7 +547,9 @@ function updateCartUI(bump = false) {
 }
 
 function addToCart(productId, qty = 1, color = '') {
-  state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
+  if (!B?.isConfigured()) {
+    state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
+  }
   const product = state.products.find((p) => p.id === productId);
   if (!product) return;
   const stock = S.getProductStock(product);
@@ -949,7 +951,9 @@ function updateOrderStatus(orderId, nextStatus) {
 function reorderItems(orderId) {
   const order = state.orders.find((o) => o.id === orderId);
   if (!order) return;
-  state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
+  if (!B?.isConfigured()) {
+    state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
+  }
   let skipped = 0;
   order.items.forEach((item) => {
     const prod = state.products.find((p) => p.id === item.id);
@@ -1833,7 +1837,9 @@ cartBody.addEventListener('click', (e) => {
   if (inc) {
     const key = inc.dataset.cartInc;
     const { productId } = S.parseCartKey(key);
-    state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
+    if (!B?.isConfigured()) {
+      state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
+    }
     const product = state.products.find((p) => p.id === productId);
     if (!product) return;
     const remaining = S.getRemainingStockForAdd(product, state.cart);
@@ -2140,12 +2146,14 @@ document.addEventListener('keydown', (e) => {
 
 // Sync live edits from admin.html / product.html in another tab
 window.addEventListener('storage', () => {
-  state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
-  state.shopSettings = { ...DEFAULT_SETTINGS, ...loadJSON(STORAGE_SETTINGS, {}) };
   state.cart = loadJSON(STORAGE_CART, {});
   state.wishlist = loadJSON(STORAGE_WISH, []);
-  state.orders = loadJSON(STORAGE_ORDERS, []);
-  state.user = loadJSON(STORAGE_USER, null);
+  if (!B?.isConfigured()) {
+    state.products = S.sanitizeProducts(loadJSON(STORAGE_PRODUCTS, null));
+    state.shopSettings = { ...DEFAULT_SETTINGS, ...loadJSON(STORAGE_SETTINGS, {}) };
+    state.orders = loadJSON(STORAGE_ORDERS, []);
+    state.user = loadJSON(STORAGE_USER, null);
+  }
   applyShopSettingsUI();
   renderProducts();
   updateCartUI();
