@@ -9,6 +9,7 @@ AGENTS.md
 # Environment & secrets
 .env
 .env.*
+!.env.example
 env.js
 *.pem
 client_secret*.json
