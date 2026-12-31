@@ -516,7 +516,7 @@ function addCurrentToCart(redirectToCheckout = false) {
   if (remaining === 0) {
     updateStockAndQtyUI();
     if (redirectToCheckout) {
-      window.location.href = 'index.html?open=checkout';
+      window.location.href = 'checkout.html';
       return;
     }
     showToast('Số lượng không đủ');
@@ -553,7 +553,7 @@ function addCurrentToCart(redirectToCheckout = false) {
   updateStockAndQtyUI();
 
   if (redirectToCheckout) {
-    window.location.href = 'index.html?open=checkout';
+    window.location.href = 'checkout.html';
     return;
   }
 

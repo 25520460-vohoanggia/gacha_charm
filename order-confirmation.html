@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Xác nhận đơn hàng — Gacha Charm</title>
+  <meta name="theme-color" content="#FFF8E7">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/key.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=22">
+  <script src="env.js?v=2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-client.js?v=4" defer></script>
+</head>
+<body class="co-page-body">
+  <header class="site-header co-header">
+    <div class="container co-header-inner">
+      <a class="brand" href="index.html" aria-label="Gacha Charm — Trang chủ">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/icons/key.svg" width="21" height="21" alt="">
+        </span>
+        <span class="brand-name">GACHA CHARM</span>
+      </a>
+      <a class="btn-outline btn-sm" href="index.html">← Về cửa hàng</a>
+    </div>
+  </header>
+
+  <main class="co-main">
+    <div class="container oc-container">
+      <!-- Progress Bar -->
+      <nav class="co-progress" aria-label="Tiến trình đặt hàng">
+        <ol class="co-progress-list">
+          <li class="co-prog-step is-done"><span class="co-prog-num">✓</span><span class="co-prog-label">Giỏ hàng</span></li>
+          <li class="co-prog-step is-done"><span class="co-prog-num">✓</span><span class="co-prog-label">Thông tin &amp; Giao hàng</span></li>
+          <li class="co-prog-step" id="ocProgPay"><span class="co-prog-num">3</span><span class="co-prog-label">Thanh toán</span></li>
+          <li class="co-prog-step" id="ocProgDone"><span class="co-prog-num">4</span><span class="co-prog-label">Xác nhận đơn</span></li>
+        </ol>
+      </nav>
+
+      <!-- Loading -->
+      <section class="co-loading-card" id="ocLoading" aria-live="polite">
+        <div class="skel-line skel-title"></div>
+        <div class="skel-line"></div>
+        <div class="skel-line skel-short"></div>
+      </section>
+
+      <!-- Error / Not Found -->
+      <section class="co-empty-card" id="ocError" hidden>
+        <h1 id="ocErrorTitle">Không tìm thấy đơn hàng</h1>
+        <p id="ocErrorMsg">Đơn hàng không tồn tại, chưa được tạo thành công hoặc bạn chưa đăng nhập đúng tài khoản đặt hàng.</p>
+        <div class="oc-actions">
+          <a class="btn-lime" href="index.html?open=orders">Xem đơn hàng của tôi</a>
+          <a class="btn-outline" href="index.html">Quay lại cửa hàng</a>
+        </div>
+      </section>
+
+      <!-- Confirmation Content -->
+      <section class="oc-card" id="ocContent" hidden>
+        <div class="oc-hero">
+          <div class="oc-icon" id="ocIcon" aria-hidden="true">✓</div>
+          <div>
+            <span class="order-status" id="ocStatusBadge"></span>
+            <h1 class="oc-title" id="ocTitle">Đã đặt hàng thành công!</h1>
+            <p class="oc-subtitle" id="ocSubtitle"></p>
+          </div>
+        </div>
+
+        <div class="oc-code-strip">
+          <span>Mã đơn hàng</span>
+          <div class="copy-row">
+            <strong id="ocOrderCode"></strong>
+            <button type="button" class="btn-outline btn-xs" id="ocCopyCodeBtn">Copy mã đơn</button>
+          </div>
+        </div>
+
+        <!-- Dedicated VietQR Payment Card (only shown for VietQR orders waiting payment) -->
+        <div class="oc-vietqr-panel" id="ocVietQrPanel" hidden>
+          <div class="oc-vietqr-head">
+            <div>
+              <h2>Thanh toán chuyển khoản VietQR</h2>
+              <p>Chuyển đúng số tiền và nội dung bên dưới. Trạng thái sẽ tự chuyển sang <strong>Đã thanh toán</strong> sau khi cửa hàng hoặc hệ thống xác nhận.</p>
+            </div>
+            <span class="pay-badge" id="ocPayBadge">Chờ thanh toán</span>
+          </div>
+
+          <div class="oc-vietqr-grid">
+            <div class="oc-qr-box" id="ocQrWrap">
+              <img id="ocQrImg" src="" alt="Mã VietQR thanh toán đơn hàng" hidden>
+              <p class="oc-qr-missing" id="ocQrMissing" hidden>Cửa hàng chưa cấu hình số tài khoản ngân hàng trong <em>Admin → Cài đặt</em>. Vui lòng liên hệ shop để được hỗ trợ chuyển khoản.</p>
+            </div>
+            <div class="oc-bank-details" id="ocBankDetails"></div>
+          </div>
+
+          <div class="oc-qr-actions">
+            <button type="button" class="btn-lime btn-sm" id="ocCheckPayBtn">↻ Kiểm tra lại trạng thái thanh toán</button>
+            <span class="oc-qr-hint">Không cần đặt lại đơn hàng mới.</span>
+          </div>
+        </div>
+
+        <!-- Order Details Grid -->
+        <div class="oc-details-grid">
+          <div class="oc-detail-box">
+            <h3>Thông tin nhận hàng</h3>
+            <div id="ocRecipient"></div>
+          </div>
+          <div class="oc-detail-box">
+            <h3>Thanh toán &amp; vận chuyển</h3>
+            <div id="ocPaymentMeta"></div>
+          </div>
+        </div>
+
+        <!-- Items -->
+        <div class="oc-detail-box">
+          <h3>Sản phẩm trong đơn</h3>
+          <div class="co-items-list" id="ocItems"></div>
+          <div class="co-totals">
+            <div class="cart-total-row"><span>Tạm tính</span><strong id="ocSubtotal">0₫</strong></div>
+            <div class="cart-total-row muted-row"><span>Phí vận chuyển</span><span id="ocShipping">0₫</span></div>
+            <div class="cart-total-row muted-row" id="ocDiscountRow" hidden><span>Giảm giá</span><strong id="ocDiscount" style="color:#0a7c3a;">-0₫</strong></div>
+            <div class="cart-total-row grand-total"><span>Tổng thanh toán</span><strong id="ocTotal">0₫</strong></div>
+          </div>
+        </div>
+
+        <div class="oc-actions">
+          <a class="btn-lime" href="index.html?open=orders">Xem chi tiết đơn hàng</a>
+          <a class="btn-outline" href="index.html">Quay lại cửa hàng</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="shared.js?v=5" defer></script>
+  <script src="order-confirmation.js?v=1" defer></script>
+</body>
+</html>

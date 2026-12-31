@@ -86,12 +86,21 @@ assert(sql004.includes('function public.admin_get_revenue_series'), '004 adds ad
 assert(sql004.includes('drop function if exists public.create_order('), '004 drops old 8-arg create_order overload');
 
 // 5c. No native browser confirm/prompt/alert in frontend JS & /admin rewrite exists
-for (const f of ['app.js', 'category.js', 'product.js', 'admin.js', 'megamenu.js', 'supabase-client.js']) {
+for (const f of ['app.js', 'category.js', 'product.js', 'admin.js', 'megamenu.js', 'supabase-client.js', 'checkout.js', 'order-confirmation.js']) {
   const text = fs.readFileSync(f, 'utf8');
   assert(!/\bwindow\.(alert|confirm|prompt)\s*\(/.test(text), `no native dialog in ${f}`);
+  assert(!/GOCSPX-|service_role|sb_secret_/i.test(text), `no secrets in ${f}`);
+  assert(!/PRIMARY_OWNER_EMAIL|vogia0302@gmail\.com/i.test(text), `no hardcoded owner email auth bypass in ${f}`);
+}
+for (const f of ['checkout.html', 'order-confirmation.html']) {
+  assert(fs.existsSync(f), `dedicated page exists: ${f}`);
+  const html = fs.readFileSync(f, 'utf8');
+  assert(!/GOCSPX-|service_role|sb_secret_/i.test(html), `no secrets in ${f}`);
 }
 const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 assert(Array.isArray(vercelCfg.rewrites) && vercelCfg.rewrites.some((r) => r.source === '/admin' && r.destination === '/admin.html'), 'vercel.json rewrites /admin -> /admin.html');
+assert(Array.isArray(vercelCfg.rewrites) && vercelCfg.rewrites.some((r) => r.source === '/checkout' && r.destination === '/checkout.html'), 'vercel.json rewrites /checkout -> /checkout.html');
+assert(Array.isArray(vercelCfg.rewrites) && vercelCfg.rewrites.some((r) => r.source === '/order-confirmation' && r.destination === '/order-confirmation.html'), 'vercel.json rewrites /order-confirmation -> /order-confirmation.html');
 assert(B.VALID_ORDER_TRANSITIONS.returned.includes('refunded') && B.ORDER_STATUS_META.refunded, 'refunded status wired in GCBackend');
 assert(typeof B.syncCartSnapshot === 'function' && typeof B.validateCoupon === 'function' && typeof B.fetchRevenueSeries === 'function', 'new P0 GCBackend methods exported');
 

@@ -1797,18 +1797,7 @@ ordersBody.addEventListener('click', async (e) => {
   }
   const qrBtn = e.target.closest('[data-show-vietqr]');
   if (qrBtn) {
-    const order = state.orders.find((o) => o.id === qrBtn.dataset.showVietqr);
-    if (!order) return;
-    closeOverlay('ordersDrawer');
-    openOverlay('cartDrawer');
-    checkoutForm.hidden = true;
-    cartBody.hidden = true;
-    cartFooter.hidden = true;
-    document.getElementById('orderSuccessHeading').textContent = 'Thanh toán VietQR';
-    orderSuccessCode.textContent = `Mã đơn: #${order.id}`;
-    orderSuccessText.textContent = `Số tiền cần thanh toán: ${formatVND(order.total)}.`;
-    showVietQrPanel(order.id, order.total);
-    orderSuccess.hidden = false;
+    window.location.href = `order-confirmation.html?code=${encodeURIComponent(qrBtn.dataset.showVietqr)}`;
     return;
   }
   const reorderBtn = e.target.closest('[data-reorder-id]');
@@ -2181,31 +2170,11 @@ checkoutForm.addEventListener('change', (e) => {
 });
 
 checkoutBtn.addEventListener('click', () => {
-  cartBody.hidden = true;
-  cartFooter.hidden = true;
-  checkoutForm.hidden = false;
-  currentIdempotencyKey = B.makeIdempotencyKey();
-  goCheckoutStep(1);
-  loadVNLocations();
-
-  const list = getAddresses();
-  const preferred =
-    list.find((a) => a.id === state.selectedCheckoutAddressId) ||
-    list.find((a) => a.isDefault) ||
-    list[0] ||
-    null;
-
-  if (preferred) {
-    applyAddressToCheckout(preferred);
-  } else {
-    saveAddressOnCheckout.checked = Boolean(state.user);
-    const nameInput = checkoutForm.querySelector('input[name="fullName"]');
-    if (!nameInput.value && state.user?.name) {
-      nameInput.value = state.user.name;
-    }
+  if (getCartEntries().length === 0) {
+    showToast('Giỏ hàng đang trống.');
+    return;
   }
-  renderCheckoutAddresses();
-  checkoutForm.querySelector('input[name="fullName"]').focus();
+  window.location.href = 'checkout.html';
 });
 
 backToCartBtn.addEventListener('click', () => {
@@ -2558,10 +2527,8 @@ async function loadSupabaseState() {
   if (open === 'cart') {
     openOverlay('cartDrawer');
   } else if (open === 'checkout') {
-    openOverlay('cartDrawer');
-    if (getCartEntries().length > 0) {
-      checkoutBtn.click();
-    }
+    window.location.replace('checkout.html');
+    return;
   } else if (open === 'orders') {
     state.ordersTab = 'placed';
     openOverlay('ordersDrawer');

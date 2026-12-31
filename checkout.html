@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Thanh toán đơn hàng — Gacha Charm</title>
+  <meta name="theme-color" content="#FFF8E7">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/key.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=22">
+  <script src="env.js?v=2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-client.js?v=4" defer></script>
+</head>
+<body class="co-page-body">
+  <a class="skip-link" href="#coMain">Chuyển đến form thanh toán</a>
+
+  <!-- Minimal Distraction-Free Checkout Header -->
+  <header class="site-header co-header">
+    <div class="container co-header-inner">
+      <a class="brand" href="index.html" data-leave-guard aria-label="Gacha Charm — Trang chủ">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/icons/key.svg" width="21" height="21" alt="">
+        </span>
+        <span class="brand-name">GACHA CHARM</span>
+      </a>
+
+      <span class="co-header-secure">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M4.5 7V5a3.5 3.5 0 017 0v2M3 7h10a1 1 0 011 1v6a1 1 0 01-1 1H3a1 1 0 01-1-1V8a1 1 0 011-1z" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Thanh toán an toàn
+      </span>
+
+      <a class="btn-outline btn-sm" href="index.html?open=cart" data-leave-guard id="coBackToCartLink">← Giỏ hàng</a>
+    </div>
+  </header>
+
+  <main class="co-main" id="coMain">
+    <div class="container">
+      <!-- Progress Bar at top of Checkout -->
+      <nav class="co-progress" aria-label="Tiến trình đặt hàng">
+        <ol class="co-progress-list">
+          <li class="co-prog-step is-done">
+            <a href="index.html?open=cart" data-leave-guard class="co-prog-link">
+              <span class="co-prog-num">✓</span>
+              <span class="co-prog-label">Giỏ hàng</span>
+            </a>
+          </li>
+          <li class="co-prog-step is-active" id="progStepInfo" aria-current="step">
+            <span class="co-prog-num">2</span>
+            <span class="co-prog-label">Thông tin &amp; Giao hàng</span>
+          </li>
+          <li class="co-prog-step" id="progStepPay">
+            <span class="co-prog-num">3</span>
+            <span class="co-prog-label">Thanh toán</span>
+          </li>
+          <li class="co-prog-step">
+            <span class="co-prog-num">4</span>
+            <span class="co-prog-label">Xác nhận đơn</span>
+          </li>
+        </ol>
+      </nav>
+
+      <!-- Loading Skeleton -->
+      <section class="co-loading-card" id="coLoading" aria-live="polite">
+        <div class="skel-line skel-title"></div>
+        <div class="skel-line"></div>
+        <div class="skel-line skel-short"></div>
+      </section>
+
+      <!-- Empty Cart State -->
+      <section class="co-empty-card" id="coEmpty" hidden>
+        <h1>Giỏ hàng của bạn đang trống</h1>
+        <p>Hãy chọn vài mẫu móc khóa Gacha Charm yêu thích trước khi tiến hành thanh toán nhé.</p>
+        <a class="btn-lime" href="category.html?cat=all">Khám phá móc khóa →</a>
+      </section>
+
+      <!-- Two-Column Checkout Grid -->
+      <form class="co-grid" id="coForm" hidden novalidate>
+        <!-- LEFT COLUMN (62%): Customer Info, Shipping, Payment -->
+        <div class="co-left">
+          <!-- Auth prompt if not signed in -->
+          <div class="co-auth-banner" id="coAuthBanner" hidden>
+            <div class="co-auth-banner-copy">
+              <strong>Đăng nhập để đặt hàng &amp; lưu địa chỉ</strong>
+              <span>Thông tin đơn hàng được bảo mật bằng Supabase Auth + RLS (giỏ hàng của bạn được giữ nguyên).</span>
+            </div>
+            <div class="co-auth-banner-actions">
+              <button type="button" class="btn-lime btn-sm" id="coGoogleSignInBtn">Đăng nhập Google</button>
+              <a class="btn-outline btn-sm" href="index.html?open=account" data-leave-guard>Email / MK</a>
+            </div>
+          </div>
+
+          <!-- Section 1: Customer & Shipping Address -->
+          <section class="co-card" aria-labelledby="coInfoTitle">
+            <div class="co-card-head">
+              <span class="co-sec-num">1</span>
+              <h1 class="co-sec-title" id="coInfoTitle">Thông tin người nhận</h1>
+            </div>
+
+            <!-- Saved Address Picker (logged-in users) -->
+            <div class="co-saved-wrap" id="coSavedAddrWrap" hidden>
+              <div class="saved-addr-head">
+                <span>Chọn nhanh từ sổ địa chỉ đã lưu</span>
+                <a class="link-accent-btn" href="index.html?open=account" data-leave-guard>Quản lý sổ địa chỉ</a>
+              </div>
+              <div class="saved-addr-list" id="coSavedAddrList"></div>
+            </div>
+
+            <div class="co-form-grid">
+              <label class="field">
+                <span>Họ và tên <abbr class="req" title="Bắt buộc">*</abbr></span>
+                <input type="text" id="coFullName" name="fullName" placeholder="Nguyễn Minh Anh" autocomplete="name" required>
+                <small class="field-error" data-co-error="fullName"></small>
+              </label>
+
+              <label class="field">
+                <span>Số điện thoại <abbr class="req" title="Bắt buộc">*</abbr></span>
+                <input type="tel" id="coPhone" name="phone" placeholder="09xx xxx xxx" autocomplete="tel" required>
+                <small class="field-error" data-co-error="phone"></small>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Email nhận thông báo đơn hàng</span>
+              <input type="email" id="coEmail" name="email" placeholder="ban@example.com" autocomplete="email">
+              <small class="field-error" data-co-error="email"></small>
+            </label>
+
+            <div class="co-form-grid">
+              <div class="field">
+                <span>Tỉnh / Thành phố <abbr class="req" title="Bắt buộc">*</abbr></span>
+                <div class="combo" data-combo="co-province">
+                  <input type="text" class="combo-input" id="coProvinceInput" name="province" placeholder="Tìm hoặc chọn tỉnh / thành phố" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
+                  <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách tỉnh thành">▾</button>
+                  <ul class="combo-list" role="listbox" hidden></ul>
+                </div>
+                <small class="field-error" data-co-error="province"></small>
+              </div>
+
+              <label class="field">
+                <span>Quận / Huyện <small class="opt-label">(tùy chọn)</small></span>
+                <input type="text" id="coDistrict" name="district" placeholder="vd: Quận 1 (bỏ trống theo địa chỉ 2 cấp mới)">
+              </label>
+            </div>
+
+            <div class="field">
+              <span>Phường / Xã <abbr class="req" title="Bắt buộc">*</abbr></span>
+              <div class="combo" data-combo="co-ward">
+                <input type="text" class="combo-input" id="coWardInput" name="ward" placeholder="Chọn tỉnh / thành phố trước" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" disabled>
+                <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mở danh sách xã phường" disabled>▾</button>
+                <ul class="combo-list" role="listbox" hidden></ul>
+              </div>
+              <small class="field-error" data-co-error="ward"></small>
+            </div>
+
+            <label class="field">
+              <span>Địa chỉ cụ thể <abbr class="req" title="Bắt buộc">*</abbr></span>
+              <input type="text" id="coDetail" name="detail" placeholder="số nhà , đường / vị trí gần điểm nhận hàng" required>
+              <small class="field-error" data-co-error="detail"></small>
+            </label>
+
+            <label class="field">
+              <span>Ghi chú giao hàng <small class="opt-label">(tùy chọn)</small></span>
+              <textarea id="coNote" name="note" rows="2" class="admin-textarea" placeholder="vd: Gọi trước khi giao, giao giờ hành chính..."></textarea>
+            </label>
+
+            <label class="checkbox-field" id="coSaveAddrCheckWrap" hidden>
+              <input type="checkbox" id="coSaveAddrCheck" name="saveAddress" checked>
+              <span>Lưu địa chỉ này vào sổ địa chỉ để dùng lại lần sau</span>
+            </label>
+          </section>
+
+          <!-- Section 2: Shipping Method -->
+          <section class="co-card" aria-labelledby="coShipTitle">
+            <div class="co-card-head">
+              <span class="co-sec-num">2</span>
+              <h2 class="co-sec-title" id="coShipTitle">Phương thức vận chuyển</h2>
+            </div>
+
+            <div class="co-option-list" role="radiogroup" aria-label="Chọn phương thức vận chuyển">
+              <label class="co-option-card is-selected" data-ship-card="standard">
+                <input type="radio" name="shippingMethod" value="standard" checked>
+                <span class="co-option-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 7h11v10H3zM14 10h4l3 3v4h-7v-7z" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="7.5" cy="18.5" r="2" fill="#D9F93B" stroke="#111" stroke-width="1.8"/>
+                    <circle cx="17.5" cy="18.5" r="2" fill="#D9F93B" stroke="#111" stroke-width="1.8"/>
+                  </svg>
+                </span>
+                <span class="co-option-body">
+                  <strong>Giao hàng tiêu chuẩn</strong>
+                  <span>Đóng gói chống sốc túi zip + bọc khí · Dự kiến 2–5 ngày làm việc</span>
+                </span>
+                <span class="co-option-price" id="coStdFee">25.000₫</span>
+              </label>
+
+              <label class="co-option-card" data-ship-card="express">
+                <input type="radio" name="shippingMethod" value="express">
+                <span class="co-option-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" fill="#D9F93B" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span class="co-option-body">
+                  <strong>Giao nhanh ưu tiên</strong>
+                  <span>Đóng gói &amp; bàn giao ưu tiên trong ngày · Nội thành 1–2 ngày</span>
+                </span>
+                <span class="co-option-price" id="coExpFee">40.000₫</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- Section 3: Payment Method -->
+          <section class="co-card" id="coPaymentSection" aria-labelledby="coPayTitle">
+            <div class="co-card-head">
+              <span class="co-sec-num">3</span>
+              <h2 class="co-sec-title" id="coPayTitle">Phương thức thanh toán</h2>
+            </div>
+
+            <div class="co-option-list" role="radiogroup" aria-label="Chọn phương thức thanh toán">
+              <label class="co-option-card is-selected" data-pay-card="cod">
+                <input type="radio" name="paymentMethod" value="cod" checked>
+                <span class="co-option-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <rect x="2" y="6" width="20" height="12" rx="2" fill="#D9F93B" stroke="#111" stroke-width="2"/>
+                    <circle cx="12" cy="12" r="3" stroke="#111" stroke-width="2"/>
+                  </svg>
+                </span>
+                <span class="co-option-body">
+                  <strong>Thanh toán khi nhận hàng (COD)</strong>
+                  <span>Trả tiền mặt trực tiếp cho nhân viên giao hàng khi kiểm tra gói hàng.</span>
+                </span>
+                <span class="co-option-badge">COD</span>
+              </label>
+
+              <label class="co-option-card" data-pay-card="vietqr">
+                <input type="radio" name="paymentMethod" value="vietqr">
+                <span class="co-option-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="7" height="7" rx="1" stroke="#111" stroke-width="2"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1" stroke="#111" stroke-width="2"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1" stroke="#111" stroke-width="2"/>
+                    <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3z" fill="#111"/>
+                  </svg>
+                </span>
+                <span class="co-option-body">
+                  <strong>Chuyển khoản ngân hàng (VietQR)</strong>
+                  <span>Hiển thị mã QR kèm mã đơn ngay sau khi tạo đơn. Trạng thái giữ <em>Chờ thanh toán</em> đến khi shop xác nhận.</span>
+                </span>
+                <span class="co-option-badge is-qr">QR</span>
+              </label>
+            </div>
+
+            <!-- Dynamic Payment Info Box -->
+            <div class="co-pay-info" id="coCodInfo">
+              <strong>Xác nhận thanh toán COD:</strong> Bạn sẽ thanh toán <strong id="coCodTotal">0₫</strong> trực tiếp khi nhận hàng. Không cần chuyển khoản trước.
+            </div>
+            <div class="co-pay-info is-vietqr" id="coVietQrPreview" hidden>
+              <strong>Quy trình thanh toán VietQR:</strong>
+              <ul>
+                <li>Sau khi nhấn <strong>Đặt hàng &amp; Lấy mã VietQR</strong>, hệ thống sẽ tạo mã đơn thật và chuyển sang màn hình thanh toán QR.</li>
+                <li>Mã QR được sinh từ thông tin ngân hàng thật (chỉ xác nhận <em>Đã thanh toán</em> sau khi shop hoặc hệ thống đối soát xác nhận).</li>
+                <li id="coBankReadyNote">Đang kiểm tra cấu hình ngân hàng cửa hàng…</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- RIGHT COLUMN (38%): Sticky Order Summary (collapsible accordion on mobile) -->
+        <aside class="co-right" aria-label="Tóm tắt đơn hàng">
+          <div class="co-summary-sticky" id="coSummaryCard">
+            <button type="button" class="co-summary-toggle" id="coSummaryToggle" aria-expanded="true" aria-controls="coSummaryBody">
+              <span class="co-summary-toggle-left">
+                <strong>Tóm tắt đơn hàng</strong>
+                <span class="co-summary-count" id="coItemCount">0 sản phẩm</span>
+              </span>
+              <span class="co-summary-toggle-right">
+                <strong id="coSummaryToggleTotal">0₫</strong>
+                <span class="co-summary-caret" aria-hidden="true">▾</span>
+              </span>
+            </button>
+
+            <div class="co-summary-body" id="coSummaryBody">
+              <div class="co-items-list" id="coItemsList"></div>
+
+              <p class="cart-stock-warn" id="coStockWarn" role="alert" hidden></p>
+
+              <!-- Voucher -->
+              <div class="co-coupon-block">
+                <label for="coCouponInput" class="co-coupon-label">Mã giảm giá</label>
+                <div class="coupon-inline-row">
+                  <input type="text" id="coCouponInput" name="couponCode" placeholder="vd: GACHA10K" autocomplete="off">
+                  <button type="button" class="btn-outline btn-sm" id="coApplyCouponBtn">Áp dụng</button>
+                </div>
+                <p class="field-hint" id="coCouponMsg" hidden></p>
+              </div>
+
+              <!-- Totals -->
+              <div class="co-totals">
+                <div class="cart-total-row">
+                  <span>Tạm tính</span>
+                  <strong id="coSubtotal">0₫</strong>
+                </div>
+                <div class="cart-total-row muted-row">
+                  <span>Phí vận chuyển</span>
+                  <span id="coShipping">0₫</span>
+                </div>
+                <div class="cart-total-row muted-row" id="coDiscountRow" hidden>
+                  <span>Giảm giá (<span id="coDiscountCode"></span>)</span>
+                  <strong id="coDiscountAmt" style="color:#0a7c3a;">-0₫</strong>
+                </div>
+                <div class="cart-total-row grand-total">
+                  <span>Tổng thanh toán</span>
+                  <strong id="coGrandTotal">0₫</strong>
+                </div>
+              </div>
+
+              <p class="co-submit-error" id="coSubmitError" role="alert" hidden></p>
+
+              <button type="submit" class="btn-lime full-width co-submit-btn" id="coSubmitBtn">
+                Xác nhận đặt hàng
+              </button>
+              <p class="co-trust-note">Giá sản phẩm, phí ship, mã giảm giá và tồn kho được tính lại hoàn toàn trên server để đảm bảo chính xác.</p>
+            </div>
+          </div>
+        </aside>
+      </form>
+    </div>
+  </main>
+
+  <!-- Mobile Sticky Bottom CTA Bar -->
+  <div class="co-mobile-bar" id="coMobileBar" hidden>
+    <div class="co-mobile-bar-total">
+      <span>Tổng thanh toán</span>
+      <strong id="coMobileTotal">0₫</strong>
+    </div>
+    <button type="button" class="btn-lime co-mobile-cta" id="coMobileSubmitBtn">Xác nhận đặt hàng</button>
+  </div>
+
+  <!-- Custom Unsaved-Changes Confirmation Modal (replaces native confirm) -->
+  <div class="overlay" id="coLeaveOverlay" role="dialog" aria-modal="true" aria-labelledby="coLeaveTitle" hidden>
+    <div class="modal admin-dialog-modal">
+      <div class="drawer-header">
+        <h3 class="drawer-title" id="coLeaveTitle">Rời khỏi trang thanh toán?</h3>
+        <button type="button" class="close-btn" id="coLeaveCloseBtn" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="admin-dialog-body">
+        <p class="admin-gate-desc">Thông tin bạn vừa nhập chưa được gửi đặt hàng. Bạn vẫn muốn rời khỏi trang này? (Giỏ hàng vẫn được giữ nguyên.)</p>
+        <div class="checkout-actions">
+          <button type="button" class="btn-outline" id="coLeaveStayBtn">Ở lại trang</button>
+          <button type="button" class="btn-danger-solid" id="coLeaveConfirmBtn">Rời trang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="shared.js?v=5" defer></script>
+  <script src="checkout.js?v=1" defer></script>
+</body>
+</html>
