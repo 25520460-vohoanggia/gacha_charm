@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="styles.css?v=21">
   <script src="env.js?v=2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="supabase-client.js?v=2" defer></script>
+  <script src="supabase-client.js?v=4" defer></script>
 </head>
 <body class="admin-page-body">
   <!-- Top Bar -->
@@ -91,7 +91,7 @@
       </div>
     </section>
 
-    <!-- State 3: Real 7-Tab Admin Dashboard -->
+    <!-- State 3: Real 8-Tab Admin Dashboard -->
     <section class="container admin-workspace" id="adminWorkspace" hidden>
       <div class="admin-alert-banner" id="adminOutOfStockBanner" role="alert" hidden>
         <div class="admin-alert-copy">
@@ -106,6 +106,7 @@
         <button type="button" class="admin-tab" role="tab" data-admin-tab="products">Sản phẩm (<span id="adminProdCount">0</span>)</button>
         <button type="button" class="admin-tab" role="tab" data-admin-tab="orders">Đơn hàng (<span id="adminOrderCount">0</span>)</button>
         <button type="button" class="admin-tab" role="tab" data-admin-tab="inventory">Kho hàng</button>
+        <button type="button" class="admin-tab" role="tab" data-admin-tab="coupons">Mã giảm giá</button>
         <button type="button" class="admin-tab" role="tab" data-admin-tab="customers">Khách hàng</button>
         <button type="button" class="admin-tab" role="tab" data-admin-tab="settings">Cài đặt</button>
         <button type="button" class="admin-tab" role="tab" data-admin-tab="audit">Audit Log</button>
@@ -113,7 +114,24 @@
 
       <!-- Tab 1: Overview -->
       <div class="admin-pane" id="adminPaneOverview">
-        <div class="admin-kpi-grid" id="adminKpiGrid"></div>
+        <div class="admin-kpi-grid admin-kpi-6" id="adminKpiGrid"></div>
+
+        <div class="admin-panel-block">
+          <div class="section-row-head">
+            <h2>Biểu đồ doanh thu theo thời gian</h2>
+            <div class="admin-chart-controls">
+              <button type="button" class="chip" data-chart-days="7">7 ngày</button>
+              <button type="button" class="chip is-active" data-chart-days="14">14 ngày</button>
+              <button type="button" class="chip" data-chart-days="30">30 ngày</button>
+            </div>
+          </div>
+          <div class="admin-chart-legend">
+            <span><i class="legend-dot dot-gross"></i> Doanh thu đơn hợp lệ</span>
+            <span><i class="legend-dot dot-collected"></i> Thực thu (đã thanh toán)</span>
+          </div>
+          <div class="admin-revenue-chart" id="adminRevenueChart"></div>
+        </div>
+
         <div class="admin-panel-block">
           <div class="section-row-head">
             <h2>Top sản phẩm bán chạy</h2>
@@ -123,11 +141,31 @@
         </div>
       </div>
 
-      <!-- Tab 2: Products CRUD -->
+      <!-- Tab 2: Products & Categories CRUD -->
       <div class="admin-pane" id="adminPaneProducts" hidden>
         <div class="section-row-head">
           <h2>Danh sách sản phẩm</h2>
-          <button type="button" class="btn-lime btn-sm" id="adminNewProductBtn">+ Thêm sản phẩm</button>
+          <div class="admin-prod-actions">
+            <input type="search" id="adminProductSearch" class="cat-filter-input" placeholder="Tìm sản phẩm hoặc SKU..." aria-label="Tìm sản phẩm">
+            <button type="button" class="btn-outline btn-sm" id="adminToggleCategoriesBtn">Danh mục</button>
+            <button type="button" class="btn-lime btn-sm" id="adminNewProductBtn">+ Thêm sản phẩm</button>
+          </div>
+        </div>
+
+        <!-- Categories Manager Drawer/Panel -->
+        <div class="admin-subpanel" id="adminCategoriesPanel" hidden>
+          <div class="section-row-head">
+            <h3>Quản lý danh mục</h3>
+            <button type="button" class="btn-outline btn-sm" id="adminCloseCategoriesBtn">Đóng</button>
+          </div>
+          <form class="admin-inline-form" id="adminCategoryForm">
+            <input type="hidden" id="adminCatId">
+            <input type="text" id="adminCatName" class="cat-filter-input" placeholder="Tên danh mục" required>
+            <input type="text" id="adminCatSlug" class="cat-filter-input" placeholder="slug (vd: phu-kien)" required>
+            <input type="number" id="adminCatSort" class="cat-filter-input" placeholder="Thứ tự" value="1" style="max-width:90px">
+            <button type="submit" class="btn-lime btn-sm">Lưu danh mục</button>
+          </form>
+          <div class="admin-product-list" id="adminCategoryList"></div>
         </div>
 
         <form class="admin-form" id="adminProductForm" hidden novalidate>
@@ -206,6 +244,16 @@
             <input type="url" id="adminProdVideo" placeholder="https://www.youtube.com/watch?v=...">
           </label>
 
+          <!-- Variants Editor -->
+          <div class="admin-subpanel">
+            <div class="section-row-head">
+              <h4>Biến thể màu sắc móc khóa (tùy chọn)</h4>
+              <button type="button" class="btn-outline btn-sm" id="adminAddVariantBtn">+ Thêm màu</button>
+            </div>
+            <p class="field-hint">Để trống nếu sản phẩm chỉ có 1 mẫu. Khi có từ 2 màu trở lên, trang sản phẩm sẽ tự hiện ô chọn màu.</p>
+            <div id="adminVariantsList" class="admin-variants-list"></div>
+          </div>
+
           <div class="admin-subpanel">
             <div class="section-row-head">
               <h4>Công dụng / Chủ đề (Menu Móc khóa ▾)</h4>
@@ -239,6 +287,7 @@
             <option value="delivered">Đã giao</option>
             <option value="cancelled">Đã hủy</option>
             <option value="returned">Đã trả hàng</option>
+            <option value="refunded">Đã hoàn tiền</option>
           </select>
         </div>
         <div class="admin-order-list" id="adminOrderList"></div>
@@ -255,7 +304,8 @@
                 <th>Tồn kho</th>
                 <th>Đang giữ</th>
                 <th>Khả dụng</th>
-                <th>Nhập / Điều chỉnh</th>
+                <th>Ngưỡng cảnh báo</th>
+                <th>Nhập / Xuất / Điều chỉnh</th>
               </tr>
             </thead>
             <tbody id="adminInventoryBody"></tbody>
@@ -265,7 +315,74 @@
         <div class="admin-product-list" id="adminInventoryLogs"></div>
       </div>
 
-      <!-- Tab 5: Customers & Roles -->
+      <!-- Tab 5: Coupons -->
+      <div class="admin-pane" id="adminPaneCoupons" hidden>
+        <div class="section-row-head">
+          <h2>Mã giảm giá (Voucher)</h2>
+          <button type="button" class="btn-lime btn-sm" id="adminNewCouponBtn">+ Tạo mã mới</button>
+        </div>
+        <form class="admin-form" id="adminCouponForm" hidden>
+          <input type="hidden" id="adminCouponId">
+          <div class="admin-form-grid">
+            <label class="field">
+              <span>Mã voucher</span>
+              <input type="text" id="couponCodeInput" placeholder="GACHA10K" required>
+            </label>
+            <label class="field">
+              <span>Loại giảm</span>
+              <select id="couponTypeSelect" class="admin-select">
+                <option value="fixed">Số tiền cố định (VNĐ)</option>
+                <option value="percent">Phần trăm (%)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Giá trị giảm</span>
+              <input type="number" id="couponValueInput" min="1" required>
+            </label>
+            <label class="field">
+              <span>Đơn tối thiểu (VNĐ)</span>
+              <input type="number" id="couponMinOrderInput" min="0" value="0">
+            </label>
+            <label class="field">
+              <span>Giảm tối đa (VNĐ, nếu %)</span>
+              <input type="number" id="couponMaxInput" min="0" placeholder="Tùy chọn">
+            </label>
+            <label class="field">
+              <span>Giới hạn lượt dùng</span>
+              <input type="number" id="couponLimitInput" min="1" placeholder="Không giới hạn">
+            </label>
+            <label class="field">
+              <span>Hạn sử dụng</span>
+              <input type="date" id="couponExpiryInput">
+            </label>
+            <label class="checkbox-field" style="align-self:end;">
+              <input type="checkbox" id="couponActiveInput" checked>
+              <span>Đang kích hoạt</span>
+            </label>
+          </div>
+          <div class="admin-form-actions">
+            <button type="button" class="btn-outline btn-sm" id="adminCancelCouponBtn">Đóng</button>
+            <button type="submit" class="btn-lime btn-sm">Lưu mã giảm giá</button>
+          </div>
+        </form>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Mức giảm</th>
+                <th>Đơn tối thiểu</th>
+                <th>Lượt dùng</th>
+                <th>Trạng thái</th>
+                <th>Hành động</th>
+              </tr>
+            </thead>
+            <tbody id="adminCouponsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 6: Customers & Roles -->
       <div class="admin-pane" id="adminPaneCustomers" hidden>
         <h2>Khách hàng &amp; Vai trò</h2>
         <p class="preview-oauth-note">Chỉ tài khoản <strong>Owner</strong> mới có quyền thay đổi vai trò qua RPC <code>admin_set_user_role</code>.</p>
@@ -275,9 +392,11 @@
               <tr>
                 <th>Khách hàng</th>
                 <th>Email</th>
+                <th>Trạng thái</th>
                 <th>Số đơn</th>
                 <th>Tổng chi</th>
                 <th>Vai trò</th>
+                <th>Chi tiết</th>
               </tr>
             </thead>
             <tbody id="adminCustomersBody"></tbody>
@@ -285,7 +404,7 @@
         </div>
       </div>
 
-      <!-- Tab 6: Settings -->
+      <!-- Tab 7: Settings -->
       <div class="admin-pane" id="adminPaneSettings" hidden>
         <form class="admin-form" id="adminSettingsForm">
           <label class="field">
@@ -294,8 +413,12 @@
           </label>
           <div class="admin-form-grid">
             <label class="field">
-              <span>Phí vận chuyển (VNĐ)</span>
+              <span>Phí ship tiêu chuẩn (VNĐ)</span>
               <input type="number" id="settingShippingFee" min="0" step="1000" required>
+            </label>
+            <label class="field">
+              <span>Phí ship giao nhanh (VNĐ)</span>
+              <input type="number" id="settingExpressFee" min="0" step="1000" value="40000" required>
             </label>
             <label class="field">
               <span>Miễn phí ship từ (VNĐ)</span>
@@ -330,17 +453,63 @@
         </form>
       </div>
 
-      <!-- Tab 7: Audit Log -->
+      <!-- Tab 8: Audit Log -->
       <div class="admin-pane" id="adminPaneAudit" hidden>
-        <h2>Nhật ký thao tác quản trị (Audit Log)</h2>
+        <div class="section-row-head">
+          <h2>Nhật ký thao tác quản trị (Audit Log)</h2>
+          <select id="adminAuditFilter" class="cat-filter-select" aria-label="Lọc audit log">
+            <option value="all">Tất cả thao tác</option>
+            <option value="order">Đơn hàng</option>
+            <option value="payment">Thanh toán</option>
+            <option value="product">Sản phẩm</option>
+            <option value="inventory">Kho hàng</option>
+            <option value="role">Phân quyền</option>
+          </select>
+        </div>
         <div class="admin-product-list" id="adminAuditLogs"></div>
       </div>
     </section>
   </main>
 
+  <!-- Custom Neo-Brutalism Confirm / Prompt Modal (replaces browser alert/confirm/prompt) -->
+  <div class="overlay" id="adminDialogOverlay" role="dialog" aria-modal="true" aria-labelledby="adminDialogTitle" hidden>
+    <div class="modal admin-dialog-modal">
+      <div class="drawer-header">
+        <h3 class="drawer-title" id="adminDialogTitle">Xác nhận</h3>
+        <button type="button" class="close-btn" id="adminDialogClose" aria-label="Đóng">&times;</button>
+      </div>
+      <form class="admin-dialog-body" id="adminDialogForm">
+        <p id="adminDialogMsg" class="admin-gate-desc"></p>
+        <label class="field" id="adminDialogInputWrap" hidden>
+          <span id="adminDialogInputLabel">Ghi chú</span>
+          <input type="text" id="adminDialogInput" placeholder="">
+        </label>
+        <label class="field" id="adminDialogSelectWrap" hidden>
+          <span id="adminDialogSelectLabel">Loại thao tác</span>
+          <select id="adminDialogSelect" class="admin-select"></select>
+        </label>
+        <div class="checkout-actions">
+          <button type="button" class="btn-outline" id="adminDialogCancel">Hủy</button>
+          <button type="submit" class="btn-lime" id="adminDialogConfirm">Xác nhận</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Detail Modal (Order Detail / Customer History) -->
+  <div class="overlay" id="adminDetailOverlay" role="dialog" aria-modal="true" aria-labelledby="adminDetailTitle" hidden>
+    <div class="modal admin-detail-modal">
+      <div class="drawer-header">
+        <h3 class="drawer-title" id="adminDetailTitle">Chi tiết</h3>
+        <button type="button" class="close-btn" id="adminDetailClose" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="admin-detail-body" id="adminDetailBody"></div>
+    </div>
+  </div>
+
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="shared.js?v=4" defer></script>
-  <script src="admin.js?v=5" defer></script>
+  <script src="shared.js?v=5" defer></script>
+  <script src="admin.js?v=6" defer></script>
 </body>
 </html>

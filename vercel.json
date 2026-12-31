@@ -2,6 +2,9 @@
   "buildCommand": "node scripts/generate-env.mjs",
   "outputDirectory": ".",
   "cleanUrls": false,
+  "rewrites": [
+    { "source": "/admin", "destination": "/admin.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

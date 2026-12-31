@@ -108,9 +108,9 @@ a {
 
 .container {
   width: 100%;
-  max-width: 1440px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding-inline: 80px;
+  padding-inline: 36px;
 }
 
 /* Announcement Bar */
@@ -789,6 +789,7 @@ a {
 .product-card {
   display: flex;
   flex-direction: column;
+  height: 100%;
   background: var(--surface);
   border: var(--border-w) solid var(--ink);
   border-radius: var(--radius-card);
@@ -3065,8 +3066,11 @@ a {
 
 /* Responsive */
 @media (max-width: 1200px) {
-  .container { padding-inline: 40px; }
-  .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .container { padding-inline: 28px; }
+}
+
+@media (max-width: 1099px) {
+  .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 960px) {
@@ -4789,6 +4793,302 @@ a.product-title-btn {
 
 @media (max-width: 900px) {
   .pd-loading { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   P0 Refinement Styles: Auth, Coupon, 6-Step Checkout, Admin Chart & Modals
+   ============================================================ */
+.product-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.product-bottom {
+  margin-top: auto;
+}
+
+.product-price-old {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: line-through;
+  margin-left: 4px;
+}
+
+.footer-brand-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-xs {
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  min-height: 28px;
+  border-radius: 6px;
+}
+
+.btn-danger-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: var(--radius-ctrl);
+  background: var(--danger);
+  color: #fff;
+  border: var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toast-error {
+  background: #ffe1e8 !important;
+  border-color: #c81e3a !important;
+  color: #7f1225 !important;
+}
+
+.copy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.coupon-inline-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.coupon-inline-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: var(--border-sm) solid var(--ink);
+  border-radius: var(--radius-ctrl);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.cart-coupon-row {
+  margin-bottom: 6px;
+}
+
+.checkout-stepper-6 {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.checkout-stepper-6 .ck-step {
+  flex: 1 0 auto;
+  font-size: 11px;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+
+.email-auth-accordion {
+  margin-top: 12px;
+  border: var(--border-sm) solid var(--ink);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 10px 12px;
+}
+
+.email-auth-summary {
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.email-auth-summary::-webkit-details-marker {
+  display: none;
+}
+
+.email-auth-summary::after {
+  content: '▾';
+  font-size: 14px;
+}
+
+.email-auth-accordion[open] .email-auth-summary::after {
+  content: '▴';
+}
+
+.email-auth-tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.email-auth-tabs .admin-tab {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.email-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.status-refunded {
+  background: #e0f2fe !important;
+  color: #075985 !important;
+}
+
+.pay-failed {
+  background: #ffe1e8 !important;
+  color: #9f1239 !important;
+}
+
+.pay-refunded {
+  background: #e0f2fe !important;
+  color: #075985 !important;
+}
+
+.stock-pill.is-low {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #9a3412;
+}
+
+.cat-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 28px 0 12px;
+}
+
+/* Admin Dashboard P0 Extensions */
+.admin-kpi-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-chart-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 8px 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+
+.dot-gross { background: #b89cf6; }
+.dot-collected { background: #d9f93b; }
+
+.admin-revenue-chart {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--surface);
+  border: var(--border-sm) solid var(--ink);
+  border-radius: var(--radius-card);
+  padding: 12px;
+}
+
+.revenue-svg {
+  width: 100%;
+  min-width: 480px;
+  height: auto;
+  display: block;
+}
+
+.admin-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.admin-variants-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.admin-variant-row {
+  display: grid;
+  grid-template-columns: 1.4fr 48px 1.2fr 90px 72px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-variant-row input[type="text"],
+.admin-variant-row input[type="number"] {
+  padding: 7px 9px;
+  border: var(--border-sm) solid var(--ink);
+  border-radius: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.admin-dialog-modal,
+.admin-detail-modal {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.admin-detail-modal {
+  width: min(680px, calc(100vw - 24px));
+}
+
+.admin-dialog-body,
+.admin-detail-body {
+  padding: 18px 20px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-detail-body h4 {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
+@media (max-width: 960px) {
+  .admin-kpi-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-variant-row { grid-template-columns: 1fr 48px 1fr; }
+}
+
+@media (max-width: 480px) {
+  .admin-kpi-6 { grid-template-columns: 1fr; }
+  .admin-variant-row { grid-template-columns: 1fr 1fr; }
+  .checkout-stepper-6 .ck-step { font-size: 10px; padding: 5px 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

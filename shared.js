@@ -157,6 +157,7 @@
   const DEFAULT_SETTINGS = {
     announcement: 'BỘ SƯU TẬP MÓC KHÓA GACHA & SIÊU NHÂN',
     shippingFee: 25000,
+    expressShippingFee: 40000,
     freeShipThreshold: 250000,
   };
 
@@ -182,6 +183,7 @@
     delivered: { label: 'Đã giao', className: 'status-delivered' },
     cancelled: { label: 'Đã hủy', className: 'status-returning' },
     returned: { label: 'Đã trả hàng', className: 'status-returning' },
+    refunded: { label: 'Đã hoàn tiền', className: 'status-refunded' },
     // Backward compatibility aliases for legacy demo orders
     placed: { label: 'Chờ xác nhận', className: 'status-placed' },
     returning: { label: 'Đã trả hàng', className: 'status-returning' },

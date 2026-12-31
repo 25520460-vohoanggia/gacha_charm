@@ -28,6 +28,10 @@ let currentIdempotencyKey = B?.makeIdempotencyKey ? B.makeIdempotencyKey() : '';
 let dbAddresses = [];
 let dbOrders = [];
 let dbRawSettings = null;
+let appliedCoupon = null; // { code, discount_amount, discount_type, discount_value }
+let currentAuthMode = 'login';
+let cartSyncTimer = null;
+let serverCartMergedForUserId = null;
 
 const INFO_CONTENT = {
   shipping: {
@@ -61,11 +65,10 @@ const INFO_CONTENT = {
       <h4>Hỗ trợ sưu tầm &amp; đặt hàng</h4>
       <p>Bạn muốn hỏi về mẫu mới hoặc đặt theo combo? Liên hệ đội ngũ Gacha Charm qua:</p>
       <ul>
-        <li>Email: <strong>support@gachacharm.example</strong></li>
+        <li>Email: <strong>support@gachacharm.vn</strong></li>
         <li>Giờ phản hồi: 09:00 – 21:00 (Thứ 2 – Chủ nhật)</li>
         <li>Khu vực: TP. Hồ Chí Minh</li>
       </ul>
-      <p><em>Lưu ý: Đây là trang trưng bày demo nên thông tin liên hệ và đơn đặt hàng không phát sinh giao dịch thật.</em></p>
     `,
   },
 };
@@ -105,9 +108,32 @@ function getShippingFee() {
   return Number.isFinite(val) && val >= 0 ? val : DEFAULT_SETTINGS.shippingFee;
 }
 
+function getExpressShippingFee() {
+  const val = Number(state.shopSettings.expressShippingFee);
+  return Number.isFinite(val) && val >= 0 ? val : (DEFAULT_SETTINGS.expressShippingFee || 40000);
+}
+
 function getFreeShipThreshold() {
   const val = Number(state.shopSettings.freeShipThreshold);
   return Number.isFinite(val) && val >= 0 ? val : DEFAULT_SETTINGS.freeShipThreshold;
+}
+
+function scheduleCartSyncToServer() {
+  if (!B?.isConfigured() || !state.user?.id) return;
+  clearTimeout(cartSyncTimer);
+  cartSyncTimer = setTimeout(() => {
+    const entries = getCartEntries().map((it) => {
+      const variant = it.color && Array.isArray(it.product.variants)
+        ? it.product.variants.find((v) => v.name === it.color)
+        : null;
+      return {
+        productId: it.product.id,
+        variantId: variant?.id || null,
+        quantity: it.qty,
+      };
+    });
+    B.syncCartSnapshot(entries).catch(() => {});
+  }, 250);
 }
 
 function applyShopSettingsUI() {
@@ -195,8 +221,6 @@ const accountBtnAvatar = document.getElementById('accountBtnAvatar');
 const accountSignedOutView = document.getElementById('accountSignedOutView');
 const accountSignedInView = document.getElementById('accountSignedInView');
 const googleSignInBtn = document.getElementById('googleSignInBtn');
-const googlePreviewForm = document.getElementById('googlePreviewForm');
-const cancelGooglePreviewBtn = document.getElementById('cancelGooglePreviewBtn');
 const authConfigNote = document.getElementById('authConfigNote');
 const profileAvatar = document.getElementById('profileAvatar');
 const profileName = document.getElementById('profileName');
@@ -270,33 +294,8 @@ function setAddresses(list) {
   saveState();
 }
 
-function parseJwtPayload(token) {
-  try {
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map((c) => `%${(`00${c.charCodeAt(0).toString(16)}`).slice(-2)}`)
-        .join('')
-    );
-    return JSON.parse(jsonPayload);
-  } catch {
-    return null;
-  }
-}
-
 function generateAddressId() {
   return `addr_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-}
-
-function generateOrderId() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  const rand = String(Math.floor(100 + Math.random() * 900));
-  return `GC-${y}${m}${d}-${rand}`;
 }
 
 function getFilteredProducts() {
@@ -436,7 +435,7 @@ function renderProducts() {
             <a class="product-title-btn" href="${productHref}">${escapeHTML(product.name)}</a>
             <div class="product-bottom">
               <div class="product-price-wrap">
-                <p class="product-price">${formatVND(product.price)}</p>
+                <p class="product-price">${formatVND(product.price)}${Number(product.regularPrice) > Number(product.price) ? ` <span class="product-price-old">${formatVND(product.regularPrice)}</span>` : ''}</p>
                 <span class="product-stock-note ${out ? 'is-out' : stock <= 3 ? 'is-low' : ''}">${out ? 'Hết hàng' : `Còn ${stock}`}</span>
               </div>
               <button type="button" class="add-btn" data-add-cart="${escapeHTML(product.id)}" ${out ? 'disabled aria-label="Hết hàng"' : `aria-label="Thêm ${escapeHTML(product.name)} vào giỏ hàng"`}>
@@ -472,7 +471,6 @@ function updateCartUI(bump = false) {
   const freeThreshold = getFreeShipThreshold();
   const shipFee = getShippingFee();
   const shipping = totalCount === 0 || subtotal >= freeThreshold ? 0 : shipFee;
-  const total = subtotal + shipping;
 
   cartBadge.textContent = totalCount;
   cartBadge.hidden = totalCount === 0;
@@ -537,6 +535,36 @@ function updateCartUI(bump = false) {
     shippingProgress.innerHTML = `Mua thêm <strong>${formatVND(remain)}</strong> để được miễn phí vận chuyển.`;
   }
 
+  const discountAmt = appliedCoupon?.code ? Math.min(subtotal, Math.max(0, Number(appliedCoupon.discount_amount) || 0)) : 0;
+  const total = Math.max(0, subtotal + shipping - discountAmt);
+  const invalidItems = entries.filter(({ product }) => {
+    const stock = S.getProductStock(product);
+    return stock === 0 || S.getProductQtyInCart(state.cart, product.id) > stock;
+  });
+  const blockWarn = document.getElementById('cartBlockWarn');
+  if (blockWarn) {
+    if (invalidItems.length > 0) {
+      blockWarn.textContent = 'Có sản phẩm đã hết hàng hoặc vượt quá tồn kho trong giỏ. Vui lòng giảm số lượng hoặc xóa trước khi đặt hàng.';
+      blockWarn.hidden = false;
+    } else {
+      blockWarn.hidden = true;
+    }
+  }
+  if (checkoutBtn) checkoutBtn.disabled = invalidItems.length > 0;
+
+  const discRow = document.getElementById('cartDiscountRow');
+  const discCode = document.getElementById('cartDiscountCode');
+  const discAmtEl = document.getElementById('cartDiscountAmt');
+  if (discRow && discCode && discAmtEl) {
+    if (discountAmt > 0 && appliedCoupon?.code) {
+      discRow.hidden = false;
+      discCode.textContent = appliedCoupon.code;
+      discAmtEl.textContent = `-${formatVND(discountAmt)}`;
+    } else {
+      discRow.hidden = true;
+    }
+  }
+
   cartSubtotalEl.textContent = formatVND(subtotal);
   cartShippingEl.textContent = shipping === 0 ? 'Miễn phí' : formatVND(shipping);
   cartTotalEl.textContent = formatVND(total);
@@ -567,6 +595,7 @@ function addToCart(productId, qty = 1, color = '') {
   const cartKey = S.makeCartKey(productId, color);
   state.cart[cartKey] = (Number(state.cart[cartKey]) || 0) + addQty;
   saveState();
+  scheduleCartSyncToServer();
   updateCartUI(true);
   if (addQty < qty) {
     showToast('Số lượng không đủ');
@@ -733,6 +762,19 @@ function openInfoModal(key) {
         <li><strong>Miễn phí vận chuyển</strong> cho đơn hàng từ <strong>${formatVND(getFreeShipThreshold())}</strong>.</li>
       </ul>
     `;
+  } else if (key === 'contact') {
+    const email = dbRawSettings?.contact_email || 'support@gachacharm.vn';
+    const policy = dbRawSettings?.shipping_policy || '';
+    document.getElementById('infoBody').innerHTML = `
+      <h4>Hỗ trợ sưu tầm &amp; đặt hàng</h4>
+      <p>Bạn muốn hỏi về mẫu mới hoặc đặt theo combo? Liên hệ đội ngũ Gacha Charm qua:</p>
+      <ul>
+        <li>Email: <strong>${escapeHTML(email)}</strong></li>
+        <li>Giờ phản hồi: 09:00 – 21:00 (Thứ 2 – Chủ nhật)</li>
+        <li>Khu vực: TP. Hồ Chí Minh</li>
+      </ul>
+      ${policy ? `<p>${escapeHTML(policy)}</p>` : ''}
+    `;
   } else {
     document.getElementById('infoBody').innerHTML = data.html;
   }
@@ -764,6 +806,15 @@ function renderOrderSteps(status) {
       <div class="order-steps" aria-label="Tiến trình đơn hàng">
         <div class="order-step is-done"><span class="order-step-bar"></span><span>Đã đặt</span></div>
         <div class="order-step is-returning"><span class="order-step-bar"></span><span>Đã hủy</span></div>
+      </div>
+    `;
+  }
+  if (status === 'refunded') {
+    return `
+      <div class="order-steps" aria-label="Tiến trình đơn hàng">
+        <div class="order-step is-done"><span class="order-step-bar"></span><span>Đã đặt</span></div>
+        <div class="order-step is-returning"><span class="order-step-bar"></span><span>Trả / Hủy</span></div>
+        <div class="order-step is-done"><span class="order-step-bar"></span><span>Đã hoàn tiền</span></div>
       </div>
     `;
   }
@@ -909,43 +960,6 @@ function renderOrders() {
       `;
     })
     .join('');
-}
-
-function updateOrderStatus(orderId, nextStatus) {
-  const order = state.orders.find((o) => o.id === orderId);
-  if (!order) return;
-
-  const statusNotes = {
-    shipping: order.status === 'returning'
-      ? 'Kho đã đóng gói lại và bàn giao cho đơn vị vận chuyển.'
-      : 'Đơn vị vận chuyển đã nhận hàng từ shop.',
-    returning: 'Giao hàng không thành công, đơn hàng đang được trả lại kho.',
-    delivered: 'Khách hàng đã nhận hàng thành công.',
-  };
-
-  const label = ORDER_STATUS_META[nextStatus]?.label || nextStatus;
-  const now = new Date().toISOString();
-
-  order.status = nextStatus;
-  order.updatedAt = now;
-  order.history = [
-    { status: nextStatus, label, note: statusNotes[nextStatus] || '', at: now },
-    ...(order.history || []),
-  ];
-
-  state.highlightOrderId = order.id;
-
-  if (nextStatus === 'delivered') {
-    state.ordersTab = 'delivered';
-    showToast(`Đơn #${order.id} đã chuyển vào danh sách Đã giao`);
-  } else if (nextStatus === 'returning') {
-    showToast(`Đơn #${order.id}: Đang được trả lại kho`);
-  } else {
-    showToast(`Đơn #${order.id}: Đang vận chuyển`);
-  }
-
-  saveState();
-  renderOrders();
 }
 
 function reorderItems(orderId) {
@@ -1210,6 +1224,8 @@ async function signOut() {
     await B.signOut().catch(() => {});
   }
   state.user = null;
+  serverCartMergedForUserId = null;
+  appliedCoupon = null;
   dbAddresses = [];
   dbOrders = [];
   state.selectedCheckoutAddressId = null;
@@ -1249,6 +1265,10 @@ function renderAccount() {
       profileAuthBadge.textContent = 'Khách hàng · Đã xác thực Google';
     }
     profileAuthBadge.classList.toggle('is-manager', manager);
+    const editName = document.getElementById('profileEditName');
+    const editPhone = document.getElementById('profileEditPhone');
+    if (editName) editName.value = state.user.name || '';
+    if (editPhone) editPhone.value = state.user.phone || '';
 
     accountSignedOutView.hidden = true;
     accountSignedInView.hidden = false;
@@ -1511,14 +1531,120 @@ googleSignInBtn.addEventListener('click', async () => {
   }
 });
 
-cancelGooglePreviewBtn.addEventListener('click', () => {
-  googlePreviewForm.hidden = true;
-  googlePreviewForm.reset();
+// Email/Password Auth (login / signup / forgot password) + Profile Edit
+const emailAuthForm = document.getElementById('emailAuthForm');
+const authFullNameField = document.getElementById('authFullNameField');
+const authPasswordField = document.getElementById('authPasswordField');
+const emailAuthError = document.getElementById('emailAuthError');
+const emailAuthSuccess = document.getElementById('emailAuthSuccess');
+const emailAuthSubmitBtn = document.getElementById('emailAuthSubmitBtn');
+
+document.querySelectorAll('[data-auth-mode]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentAuthMode = btn.dataset.authMode;
+    document.querySelectorAll('[data-auth-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+    if (authFullNameField) authFullNameField.hidden = currentAuthMode !== 'signup';
+    if (authPasswordField) authPasswordField.hidden = currentAuthMode === 'forgot';
+    if (emailAuthError) emailAuthError.textContent = '';
+    if (emailAuthSuccess) emailAuthSuccess.hidden = true;
+    if (emailAuthSubmitBtn) {
+      emailAuthSubmitBtn.textContent =
+        currentAuthMode === 'signup' ? 'Tạo tài khoản' : currentAuthMode === 'forgot' ? 'Gửi email đặt lại mật khẩu' : 'Đăng nhập';
+    }
+  });
 });
 
-googlePreviewForm.addEventListener('submit', (e) => {
+emailAuthForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  showToast('Đăng nhập giả lập đã được tắt vì lý do bảo mật. Vui lòng cấu hình Supabase Auth.');
+  if (!B?.isConfigured()) {
+    if (emailAuthError) emailAuthError.textContent = 'Chưa cấu hình Supabase Auth.';
+    return;
+  }
+  const email = String(document.getElementById('authEmailInput')?.value || '').trim();
+  const password = String(document.getElementById('authPasswordInput')?.value || '');
+  const fullName = String(document.getElementById('authFullNameInput')?.value || '').trim();
+  if (emailAuthError) emailAuthError.textContent = '';
+  if (emailAuthSuccess) emailAuthSuccess.hidden = true;
+
+  if (!email || !email.includes('@')) {
+    if (emailAuthError) emailAuthError.textContent = 'Vui lòng nhập email hợp lệ.';
+    return;
+  }
+  if (currentAuthMode === 'signup' && fullName.length < 2) {
+    if (emailAuthError) emailAuthError.textContent = 'Vui lòng nhập họ và tên.';
+    return;
+  }
+  if (currentAuthMode !== 'forgot' && password.length < 6) {
+    if (emailAuthError) emailAuthError.textContent = 'Mật khẩu tối thiểu 6 ký tự.';
+    return;
+  }
+
+  emailAuthSubmitBtn.disabled = true;
+  try {
+    if (currentAuthMode === 'signup') {
+      await B.signUpWithEmail(email, password, fullName);
+      if (emailAuthSuccess) {
+        emailAuthSuccess.textContent = 'Đã tạo tài khoản! Vui lòng kiểm tra email để xác nhận (nếu Supabase bật xác nhận email).';
+        emailAuthSuccess.hidden = false;
+      }
+      showToast('Đã đăng ký tài khoản!');
+    } else if (currentAuthMode === 'forgot') {
+      await B.resetPasswordForEmail(email);
+      if (emailAuthSuccess) {
+        emailAuthSuccess.textContent = 'Đã gửi link đặt lại mật khẩu tới email của bạn.';
+        emailAuthSuccess.hidden = false;
+      }
+    } else {
+      await B.signInWithEmail(email, password);
+      await loadSupabaseState();
+      showToast('Đăng nhập thành công!');
+    }
+  } catch (err) {
+    if (emailAuthError) emailAuthError.textContent = B.friendlyError(err);
+  } finally {
+    emailAuthSubmitBtn.disabled = false;
+  }
+});
+
+document.getElementById('resetPasswordForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const newPwd = String(document.getElementById('newPasswordInput')?.value || '');
+  const errEl = document.getElementById('resetPasswordError');
+  if (errEl) errEl.textContent = '';
+  if (newPwd.length < 6) {
+    if (errEl) errEl.textContent = 'Mật khẩu mới tối thiểu 6 ký tự.';
+    return;
+  }
+  try {
+    await B.updatePassword(newPwd);
+    e.target.hidden = true;
+    showToast('Đã cập nhật mật khẩu mới!');
+    await loadSupabaseState();
+  } catch (err) {
+    if (errEl) errEl.textContent = B.friendlyError(err);
+  }
+});
+
+document.getElementById('profileEditForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!B?.isConfigured() || !state.user) return;
+  const fullName = String(document.getElementById('profileEditName')?.value || '').trim();
+  const phone = String(document.getElementById('profileEditPhone')?.value || '').trim();
+  if (fullName.length < 2) {
+    showToast('Vui lòng nhập họ và tên hợp lệ.');
+    return;
+  }
+  if (phone && !B.isValidVNPhone(phone)) {
+    showToast('Số điện thoại Việt Nam chưa hợp lệ.');
+    return;
+  }
+  try {
+    await B.updateProfile({ fullName, phone });
+    await loadSupabaseState();
+    showToast('Đã cập nhật thông tin cá nhân!');
+  } catch (err) {
+    showToast(B.friendlyError(err));
+  }
 });
 
 signOutBtn.addEventListener('click', signOut);
@@ -1693,13 +1819,6 @@ ordersBody.addEventListener('click', async (e) => {
 
 searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
 
-searchResults.addEventListener('click', (e) => {
-  const pick = e.target.closest('[data-search-pick]');
-  if (!pick) return;
-  closeOverlay('searchModal');
-  openProductModal(pick.dataset.searchPick);
-});
-
 document.querySelectorAll('.category-card').forEach((card) => {
   card.addEventListener('click', () => {
     const cat = card.dataset.category || 'all';
@@ -1850,6 +1969,7 @@ cartBody.addEventListener('click', (e) => {
     }
     state.cart[key] = (Number(state.cart[key]) || 0) + 1;
     saveState();
+    scheduleCartSyncToServer();
     updateCartUI();
     return;
   }
@@ -1859,6 +1979,7 @@ cartBody.addEventListener('click', (e) => {
     state.cart[key] = Math.max(0, (Number(state.cart[key]) || 0) - 1);
     if (state.cart[key] === 0) delete state.cart[key];
     saveState();
+    scheduleCartSyncToServer();
     updateCartUI();
     return;
   }
@@ -1866,8 +1987,73 @@ cartBody.addEventListener('click', (e) => {
   if (rem) {
     delete state.cart[rem.dataset.removeCart];
     saveState();
+    scheduleCartSyncToServer();
     updateCartUI();
   }
+});
+
+async function applyCouponCode(rawCode, feedbackEl) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) {
+    appliedCoupon = null;
+    if (feedbackEl) {
+      feedbackEl.textContent = 'Đã bỏ mã giảm giá.';
+      feedbackEl.style.color = '';
+      feedbackEl.hidden = false;
+    }
+    updateCartUI();
+    return null;
+  }
+  if (!B?.isConfigured()) {
+    if (feedbackEl) {
+      feedbackEl.textContent = 'Cần kết nối Supabase để xác minh mã giảm giá.';
+      feedbackEl.style.color = '#c81e3a';
+      feedbackEl.hidden = false;
+    }
+    return null;
+  }
+  const subtotal = getCartEntries().reduce((s, it) => s + it.product.price * it.qty, 0);
+  try {
+    const res = await B.validateCoupon(code, subtotal);
+    if (!res?.valid) {
+      appliedCoupon = null;
+      if (feedbackEl) {
+        feedbackEl.textContent = res?.message || 'Mã giảm giá không hợp lệ.';
+        feedbackEl.style.color = '#c81e3a';
+        feedbackEl.hidden = false;
+      }
+      updateCartUI();
+      return null;
+    }
+    appliedCoupon = res;
+    const ckInput = document.getElementById('checkoutCouponInput');
+    const cInput = document.getElementById('cartCouponInput');
+    if (ckInput) ckInput.value = res.code;
+    if (cInput) cInput.value = res.code;
+    if (feedbackEl) {
+      feedbackEl.textContent = `Đã áp dụng ${res.code} (-${formatVND(res.discount_amount)}).`;
+      feedbackEl.style.color = '#0a7c3a';
+      feedbackEl.hidden = false;
+    }
+    updateCartUI();
+    return res;
+  } catch (err) {
+    appliedCoupon = null;
+    if (feedbackEl) {
+      feedbackEl.textContent = B.friendlyError(err);
+      feedbackEl.style.color = '#c81e3a';
+      feedbackEl.hidden = false;
+    }
+    updateCartUI();
+    return null;
+  }
+}
+
+document.getElementById('cartApplyCouponBtn')?.addEventListener('click', () => {
+  applyCouponCode(document.getElementById('cartCouponInput')?.value, document.getElementById('cartCouponStatus'));
+});
+document.getElementById('ckApplyCouponBtn')?.addEventListener('click', () => {
+  applyCouponCode(document.getElementById('checkoutCouponInput')?.value, document.getElementById('ckCouponFeedback'));
 });
 
 function goCheckoutStep(step) {
@@ -1882,16 +2068,25 @@ function goCheckoutStep(step) {
   });
 }
 
-function validateCheckoutStep1() {
+function validateCheckoutRecipient() {
   const data = new FormData(checkoutForm);
   const fullName = String(data.get('fullName') || '').trim();
   const phone = String(data.get('phone') || '').trim();
-  const { province, ward } = checkoutLocation.getValue();
-  const detail = String(checkoutDetailInput.value || '').trim();
-
   const errors = {
     fullName: fullName.length < 2 ? 'Vui lòng nhập họ và tên.' : '',
     phone: !B.isValidVNPhone(phone) ? 'Số điện thoại Việt Nam chưa hợp lệ (vd: 0912345678).' : '',
+  };
+  Object.entries(errors).forEach(([field, msg]) => {
+    const el = checkoutForm.querySelector(`[data-error="${field}"]`);
+    if (el) el.textContent = msg;
+  });
+  return !Object.values(errors).some(Boolean);
+}
+
+function validateCheckoutAddress() {
+  const { province, ward } = checkoutLocation.getValue();
+  const detail = String(checkoutDetailInput.value || '').trim();
+  const errors = {
     province: !province ? 'Vui lòng chọn tỉnh / thành phố.' : '',
     ward: !ward ? 'Vui lòng chọn xã / phường.' : '',
     detail: detail.length < 3 ? 'Vui lòng điền số nhà, đường / vị trí gần điểm nhận hàng.' : '',
@@ -1903,6 +2098,10 @@ function validateCheckoutStep1() {
   return !Object.values(errors).some(Boolean);
 }
 
+function validateCheckoutStep1() {
+  return validateCheckoutRecipient() && validateCheckoutAddress();
+}
+
 function renderCheckoutReview() {
   const box = document.getElementById('ckReviewBox');
   if (!box) return;
@@ -1911,12 +2110,16 @@ function renderCheckoutReview() {
   const phone = String(data.get('phone') || '').trim();
   const { province, ward } = checkoutLocation.getValue();
   const detail = String(checkoutDetailInput.value || '').trim();
+  const shippingMethod = data.get('shippingMethod') === 'express' ? 'express' : 'standard';
   const paymentMethod = data.get('paymentMethod') === 'vietqr' ? 'vietqr' : 'cod';
   const couponCode = String(data.get('couponCode') || '').trim().toUpperCase();
   const entries = getCartEntries();
   const subtotal = entries.reduce((sum, it) => sum + it.product.price * it.qty, 0);
-  const shipping = subtotal >= getFreeShipThreshold() ? 0 : getShippingFee();
-  const estTotal = subtotal + shipping;
+  const shipping = shippingMethod === 'express'
+    ? getExpressShippingFee()
+    : (subtotal >= getFreeShipThreshold() ? 0 : getShippingFee());
+  const discount = appliedCoupon?.code === couponCode ? Math.min(subtotal, Number(appliedCoupon.discount_amount) || 0) : 0;
+  const estTotal = Math.max(0, subtotal + shipping - discount);
 
   const itemsHTML = entries.map((it) => `
     <div class="ck-rev-line">
@@ -1929,33 +2132,48 @@ function renderCheckoutReview() {
     <div class="ck-rev-sec">
       <strong>Người nhận:</strong> ${escapeHTML(fullName)} · ${escapeHTML(phone)}<br>
       <strong>Địa chỉ:</strong> ${escapeHTML(composeFullAddress({ detail, ward, province }))}<br>
+      <strong>Vận chuyển:</strong> ${shippingMethod === 'express' ? 'Giao nhanh ưu tiên' : 'Giao hàng tiêu chuẩn'}<br>
       <strong>Thanh toán:</strong> ${paymentMethod === 'vietqr' ? 'Chuyển khoản ngân hàng (VietQR)' : 'Thanh toán khi nhận hàng (COD)'}
-      ${couponCode ? `<br><strong>Mã giảm giá:</strong> ${escapeHTML(couponCode)} (server sẽ kiểm tra)` : ''}
+      ${couponCode ? `<br><strong>Mã giảm giá:</strong> ${escapeHTML(couponCode)}${discount > 0 ? ` (-${formatVND(discount)})` : ' (server sẽ kiểm tra)'}` : ''}
     </div>
     <div class="ck-rev-items">${itemsHTML}</div>
     <div class="ck-rev-line"><span>Tạm tính</span><strong>${formatVND(subtotal)}</strong></div>
     <div class="ck-rev-line"><span>Phí ship (dự kiến)</span><span>${shipping === 0 ? 'Miễn phí' : formatVND(shipping)}</span></div>
+    ${discount > 0 ? `<div class="ck-rev-line"><span>Giảm giá (${escapeHTML(couponCode)})</span><strong style="color:#0a7c3a;">-${formatVND(discount)}</strong></div>` : ''}
     <div class="ck-rev-line grand"><span>Tổng tạm tính</span><strong>${formatVND(estTotal)}</strong></div>
   `;
 }
 
-document.getElementById('ckNextToPayBtn')?.addEventListener('click', async () => {
-  await loadVNLocations();
-  if (!validateCheckoutStep1()) return;
+document.getElementById('ckNextToAddrBtn')?.addEventListener('click', () => {
+  if (!validateCheckoutRecipient()) return;
+  loadVNLocations();
   goCheckoutStep(2);
 });
-document.getElementById('ckBackToInfoBtn')?.addEventListener('click', () => goCheckoutStep(1));
+document.getElementById('ckBackToRecipBtn')?.addEventListener('click', () => goCheckoutStep(1));
+document.getElementById('ckNextToShipBtn')?.addEventListener('click', async () => {
+  await loadVNLocations();
+  if (!validateCheckoutAddress()) return;
+  const stdLabel = document.getElementById('ckStdFeeLabel');
+  const expLabel = document.getElementById('ckExpFeeLabel');
+  if (stdLabel) stdLabel.textContent = formatVND(getShippingFee());
+  if (expLabel) expLabel.textContent = formatVND(getExpressShippingFee());
+  goCheckoutStep(3);
+});
+document.getElementById('ckBackToAddrBtn')?.addEventListener('click', () => goCheckoutStep(2));
+document.getElementById('ckNextToPayBtn')?.addEventListener('click', () => goCheckoutStep(4));
+document.getElementById('ckBackToShipBtn')?.addEventListener('click', () => goCheckoutStep(3));
 document.getElementById('ckNextToReviewBtn')?.addEventListener('click', () => {
   renderCheckoutReview();
   const errEl = document.getElementById('ckSubmitError');
   if (errEl) errEl.hidden = true;
-  goCheckoutStep(3);
+  goCheckoutStep(5);
 });
-document.getElementById('ckBackToPayBtn')?.addEventListener('click', () => goCheckoutStep(2));
+document.getElementById('ckBackToPayBtn')?.addEventListener('click', () => goCheckoutStep(4));
 
 checkoutForm.addEventListener('change', (e) => {
-  if (e.target.name === 'paymentMethod') {
-    checkoutForm.querySelectorAll('.pay-option').forEach((opt) => {
+  if (e.target.name === 'paymentMethod' || e.target.name === 'shippingMethod') {
+    const group = e.target.closest('.pay-method-group');
+    group?.querySelectorAll('.pay-option').forEach((opt) => {
       const radio = opt.querySelector('input[type="radio"]');
       opt.classList.toggle('is-selected', Boolean(radio?.checked));
     });
@@ -2009,19 +2227,27 @@ function showVietQrPanel(orderCode, amount) {
     qrImg.hidden = false;
     qrInfo.innerHTML = `
       <div><strong>Ngân hàng:</strong> ${escapeHTML(dbRawSettings.vietqr_bank_name || dbRawSettings.vietqr_bank_id)}</div>
-      <div><strong>Số tài khoản:</strong> ${escapeHTML(dbRawSettings.vietqr_account_no)}</div>
+      <div class="copy-row"><span><strong>Số tài khoản:</strong> <code id="qrAccVal">${escapeHTML(dbRawSettings.vietqr_account_no)}</code></span> <button type="button" class="btn-outline btn-xs" data-copy-text="${escapeHTML(dbRawSettings.vietqr_account_no)}">Copy</button></div>
       <div><strong>Chủ tài khoản:</strong> ${escapeHTML(dbRawSettings.vietqr_account_name || 'Chưa cập nhật')}</div>
       <div><strong>Số tiền:</strong> ${formatVND(amount)}</div>
-      <div><strong>Nội dung CK:</strong> <code>${escapeHTML(orderCode)}</code></div>
+      <div class="copy-row"><span><strong>Nội dung CK:</strong> <code>${escapeHTML(orderCode)}</code></span> <button type="button" class="btn-outline btn-xs" data-copy-text="${escapeHTML(orderCode)}">Copy</button></div>
     `;
   } else {
     qrImg.hidden = true;
     qrInfo.innerHTML = `
-      <div><strong>Nội dung CK:</strong> <code>${escapeHTML(orderCode)}</code></div>
+      <div class="copy-row"><span><strong>Nội dung CK:</strong> <code>${escapeHTML(orderCode)}</code></span> <button type="button" class="btn-outline btn-xs" data-copy-text="${escapeHTML(orderCode)}">Copy</button></div>
       <div><strong>Số tiền:</strong> ${formatVND(amount)}</div>
       <div style="color:#c81e3a;">Cửa hàng chưa điền thông tin tài khoản VietQR trong <em>Admin → Cài đặt</em>. Vui lòng liên hệ shop để hoàn tất chuyển khoản.</div>
     `;
   }
+  qrInfo.querySelectorAll('[data-copy-text]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(btn.dataset.copyText).then(
+        () => showToast(`Đã copy: ${btn.dataset.copyText}`),
+        () => showToast('Không thể copy tự động, hãy chọn và copy thủ công.')
+      );
+    });
+  });
 }
 
 checkoutForm.addEventListener('submit', async (e) => {
@@ -2065,6 +2291,7 @@ checkoutForm.addEventListener('submit', async (e) => {
   const { province, ward } = checkoutLocation.getValue();
   const detail = String(checkoutDetailInput.value || '').trim();
   const address = composeFullAddress({ detail, ward, province });
+  const shippingMethod = data.get('shippingMethod') === 'express' ? 'express' : 'standard';
   const paymentMethod = data.get('paymentMethod') === 'vietqr' ? 'vietqr' : 'cod';
   const couponCode = String(data.get('couponCode') || '').trim().toUpperCase();
   const note = String(data.get('orderNote') || '').trim();
@@ -2093,6 +2320,7 @@ checkoutForm.addEventListener('submit', async (e) => {
       recipientName: fullName,
       recipientPhone: phone,
       shippingAddress: address,
+      shippingMethod,
       paymentMethod,
       couponCode,
       note,
@@ -2100,6 +2328,7 @@ checkoutForm.addEventListener('submit', async (e) => {
     });
 
     state.cart = {};
+    appliedCoupon = null;
     S.saveJSON(STORAGE_CART, state.cart);
     await loadSupabaseState();
 
@@ -2183,6 +2412,7 @@ async function loadSupabaseState() {
       state.shopSettings = {
         announcement: settings.announcement || DEFAULT_SETTINGS.announcement,
         shippingFee: Number(settings.shipping_fee) || 25000,
+        expressShippingFee: Number(settings.express_shipping_fee) || 40000,
         freeShipThreshold: Number(settings.free_ship_threshold) || 250000,
       };
     }
@@ -2193,6 +2423,24 @@ async function loadSupabaseState() {
 
     state.user = userCtx;
     if (userCtx) {
+      // Merge server cart_items once per session login
+      if (serverCartMergedForUserId !== userCtx.id) {
+        serverCartMergedForUserId = userCtx.id;
+        const serverRows = await B.fetchServerCart().catch(() => []);
+        if (serverRows.length > 0) {
+          serverRows.forEach((row) => {
+            const color = row.product_variants?.variant_value || '';
+            const k = S.makeCartKey(row.product_id, color);
+            const cur = Number(state.cart[k]) || 0;
+            state.cart[k] = Math.max(cur, Number(row.quantity) || 0);
+          });
+          S.saveJSON(STORAGE_CART, state.cart);
+        }
+        if (Object.keys(state.cart || {}).length > 0) {
+          scheduleCartSyncToServer();
+        }
+      }
+
       const [addrs, orders] = await Promise.all([
         B.fetchAddresses().catch(() => []),
         B.fetchMyOrders().catch(() => []),
@@ -2294,6 +2542,13 @@ async function loadSupabaseState() {
 
   if (B?.isConfigured()) {
     B.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        openOverlay('accountDrawer');
+        const rp = document.getElementById('resetPasswordForm');
+        if (rp) rp.hidden = false;
+        accountSignedOutView.hidden = true;
+        return;
+      }
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED') {
         loadSupabaseState();
       }
@@ -2310,7 +2565,7 @@ async function loadSupabaseState() {
   } else if (open === 'orders') {
     state.ordersTab = 'placed';
     openOverlay('ordersDrawer');
-  } else if (open === 'account') {
+  } else if (open === 'account' || open === 'reset-password') {
     openOverlay('accountDrawer');
   } else if (open === 'search') {
     openOverlay('searchModal');

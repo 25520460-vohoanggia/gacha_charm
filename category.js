@@ -44,6 +44,7 @@ const state = {
   priceRange: '',
   inStockOnly: false,
   sort: initialSort,
+  visibleLimit: 8,
 };
 
 // DOM refs
@@ -70,6 +71,8 @@ const catNewestHeading = document.getElementById('catNewestHeading');
 const catNewestMeta = document.getElementById('catNewestMeta');
 const catNewestGrid = document.getElementById('catNewestGrid');
 const catSingleNote = document.getElementById('catSingleNote');
+const catLoadMoreWrap = document.getElementById('catLoadMoreWrap');
+const catLoadMoreBtn = document.getElementById('catLoadMoreBtn');
 
 const sortControl = document.getElementById('sortControl');
 const sortTrigger = document.getElementById('sortTrigger');
@@ -188,7 +191,7 @@ function renderCardHTML(product) {
         <a class="product-title-btn" href="${href}">${S.escapeHTML(product.name)}</a>
         <div class="product-bottom">
           <div class="product-price-wrap">
-            <p class="product-price">${S.formatVND(product.price)}</p>
+            <p class="product-price">${S.formatVND(product.price)}${Number(product.regularPrice) > Number(product.price) ? ` <span class="product-price-old">${S.formatVND(product.regularPrice)}</span>` : ''}</p>
             <span class="product-stock-note ${out ? 'is-out' : stock <= 3 ? 'is-low' : ''}">${out ? 'Hết hàng' : `Còn ${stock}`}</span>
           </div>
           <button type="button" class="add-btn" data-add-cart="${S.escapeHTML(product.id)}" ${out ? 'disabled aria-label="Hết hàng"' : `aria-label="Thêm ${S.escapeHTML(product.name)} vào giỏ hàng"`}>
@@ -241,13 +244,22 @@ function renderPage() {
     catFeaturedSection.hidden = true;
     catNewestSection.hidden = true;
     catSingleNote.hidden = true;
+    if (catLoadMoreWrap) catLoadMoreWrap.hidden = true;
     return;
   }
 
   catEmpty.hidden = true;
+  const limited = matched.slice(0, state.visibleLimit);
+  const hasMore = matched.length > state.visibleLimit;
+  if (catLoadMoreWrap) {
+    catLoadMoreWrap.hidden = !hasMore;
+    if (hasMore && catLoadMoreBtn) {
+      catLoadMoreBtn.textContent = `Xem thêm ${matched.length - limited.length} sản phẩm`;
+    }
+  }
 
   if (state.sort === 'featured') {
-    const { featured, newest } = S.splitFeaturedAndNewest(matched, 4);
+    const { featured, newest } = S.splitFeaturedAndNewest(limited, 4);
     catFeaturedSection.hidden = false;
     catFeaturedHeading.textContent = 'Sản phẩm nổi bật';
     catFeaturedMeta.textContent = `${featured.length} mẫu`;
@@ -264,7 +276,7 @@ function renderPage() {
       catSingleNote.hidden = false;
     }
   } else {
-    let sorted = [...matched];
+    let sorted = [...limited];
     if (state.sort === 'newest') {
       sorted = S.sortByNewest(sorted);
       catNewestHeading.textContent = 'Mới nhất';
@@ -305,6 +317,7 @@ function handleGridClick(e) {
     const key = S.makeCartKey(pid, '');
     state.cart[key] = (Number(state.cart[key]) || 0) + 1;
     S.saveJSON(S.STORAGE_CART, state.cart);
+    syncCategoryCartToServer();
     syncHeaderUI();
     showToast(`Đã thêm "${product.name}" vào giỏ`, 'index.html?open=cart', 'Xem giỏ →');
     return;
@@ -437,8 +450,27 @@ catPriceSelect?.addEventListener('change', (e) => {
 });
 catInStockOnly?.addEventListener('change', (e) => {
   state.inStockOnly = Boolean(e.target.checked);
+  state.visibleLimit = 8;
   renderPage();
 });
+
+catLoadMoreBtn?.addEventListener('click', () => {
+  state.visibleLimit += 8;
+  renderPage();
+});
+
+function syncCategoryCartToServer() {
+  if (!B?.isConfigured() || !state.user?.id) return;
+  const entries = Object.entries(state.cart || {})
+    .filter(([, q]) => Number(q) > 0)
+    .map(([key, qty]) => {
+      const { productId, color } = S.parseCartKey(key);
+      const p = state.products.find((x) => x.id === productId);
+      const variant = color && Array.isArray(p?.variants) ? p.variants.find((v) => v.name === color) : null;
+      return { productId, variantId: variant?.id || null, quantity: Math.floor(Number(qty)) };
+    });
+  B.syncCartSnapshot(entries).catch(() => {});
+}
 
 async function bootstrapCategoryBackend() {
   populateSeriesSelect();

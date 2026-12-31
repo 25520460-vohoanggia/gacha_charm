@@ -70,6 +70,31 @@ assert(sql002.includes('revoke execute on function public.bootstrap_owner_by_ema
 assert(sql003.includes("'product-media'"), 'storage bucket policy created');
 assert(seedSql.includes("'GC-FUR-01'") && seedSql.includes('25000'), 'seed data present with 25,000 VND prices');
 
+// 5b. Migration 004 & P0 enhancements checks
+const sql004 = fs.readFileSync('supabase/migrations/004_p0_enhancements.sql', 'utf8');
+assert(sql004.includes("add value if not exists 'refunded'"), '004 adds refunded order_status');
+assert(sql004.includes('deleted_at timestamptz'), '004 adds soft-delete deleted_at on products');
+assert(sql004.includes('low_stock_threshold'), '004 adds low_stock_threshold on inventory');
+assert(sql004.includes('shipping_method'), '004 adds shipping_method on orders');
+assert(sql004.includes('create table if not exists public.carts'), '004 adds carts header table');
+assert(sql004.includes('create or replace view public.inventory_transactions'), '004 adds inventory_transactions view');
+assert(sql004.includes('function public.validate_coupon'), '004 adds validate_coupon RPC');
+assert(sql004.includes('function public.admin_soft_delete_product'), '004 adds admin_soft_delete_product RPC');
+assert(sql004.includes('function public.admin_toggle_product_visibility'), '004 adds admin_toggle_product_visibility RPC');
+assert(sql004.includes('function public.admin_update_payment_status'), '004 adds admin_update_payment_status RPC');
+assert(sql004.includes('function public.admin_get_revenue_series'), '004 adds admin_get_revenue_series RPC');
+assert(sql004.includes('drop function if exists public.create_order('), '004 drops old 8-arg create_order overload');
+
+// 5c. No native browser confirm/prompt/alert in frontend JS & /admin rewrite exists
+for (const f of ['app.js', 'category.js', 'product.js', 'admin.js', 'megamenu.js', 'supabase-client.js']) {
+  const text = fs.readFileSync(f, 'utf8');
+  assert(!/\bwindow\.(alert|confirm|prompt)\s*\(/.test(text), `no native dialog in ${f}`);
+}
+const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+assert(Array.isArray(vercelCfg.rewrites) && vercelCfg.rewrites.some((r) => r.source === '/admin' && r.destination === '/admin.html'), 'vercel.json rewrites /admin -> /admin.html');
+assert(B.VALID_ORDER_TRANSITIONS.returned.includes('refunded') && B.ORDER_STATUS_META.refunded, 'refunded status wired in GCBackend');
+assert(typeof B.syncCartSnapshot === 'function' && typeof B.validateCoupon === 'function' && typeof B.fetchRevenueSeries === 'function', 'new P0 GCBackend methods exported');
+
 // 6. Test scripts/generate-env.mjs blocks service_role JWT
 let blocked = false;
 try {

@@ -10,6 +10,7 @@
     delivered: { label: 'Đã giao', className: 'status-delivered' },
     cancelled: { label: 'Đã hủy', className: 'status-returning' },
     returned: { label: 'Đã trả hàng', className: 'status-returning' },
+    refunded: { label: 'Đã hoàn tiền', className: 'status-refunded' },
   };
 
   const PAYMENT_STATUS_META = {
@@ -25,15 +26,16 @@
     confirmed: ['processing', 'shipping', 'cancelled'],
     processing: ['shipping', 'cancelled'],
     shipping: ['delivered', 'returned'],
-    returned: ['shipping', 'cancelled'],
+    returned: ['shipping', 'cancelled', 'refunded'],
+    cancelled: ['refunded'],
     delivered: [],
-    cancelled: [],
+    refunded: [],
   };
 
   const ROLE_LABELS = {
     customer: 'Khách hàng',
     staff: 'Nhân viên',
-    manager: 'Quản lý',
+    manager: 'Quản lý (Admin)',
     owner: 'Chủ shop (Owner)',
   };
 
@@ -193,9 +195,16 @@
       stock: Math.max(0, totalQty - totalReserved),
       physicalStock: totalQty,
       reservedStock: totalReserved,
+      lowStockThreshold: baseInv?.low_stock_threshold ?? 5,
+      deletedAt: row.deleted_at || null,
       createdAt: row.created_at,
       _raw: row,
     };
+  }
+
+  function sortHistoryDesc(rows) {
+    if (!Array.isArray(rows)) return [];
+    return [...rows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   }
 
   // ==================== Auth & Role ====================
@@ -217,6 +226,60 @@
         queryParams: { prompt: 'select_account' },
       },
     });
+    if (error) throw error;
+    return data;
+  }
+
+  async function signUpWithEmail(email, password, fullName) {
+    const c = ensureClient();
+    const { data, error } = await c.auth.signUp({
+      email: String(email || '').trim().toLowerCase(),
+      password: String(password || ''),
+      options: {
+        data: { full_name: String(fullName || '').trim() },
+        emailRedirectTo: window.location.href.split('#')[0],
+      },
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function signInWithEmail(email, password) {
+    const c = ensureClient();
+    const { data, error } = await c.auth.signInWithPassword({
+      email: String(email || '').trim().toLowerCase(),
+      password: String(password || ''),
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function resetPasswordForEmail(email) {
+    const c = ensureClient();
+    const redirectTo = `${window.location.origin}${window.location.pathname}?open=reset-password`;
+    const { data, error } = await c.auth.resetPasswordForEmail(
+      String(email || '').trim().toLowerCase(),
+      { redirectTo }
+    );
+    if (error) throw error;
+    return data;
+  }
+
+  async function updatePassword(newPassword) {
+    const c = ensureClient();
+    const { data, error } = await c.auth.updateUser({ password: String(newPassword || '') });
+    if (error) throw error;
+    return data;
+  }
+
+  async function updateProfile({ fullName, phone }) {
+    const c = ensureClient();
+    const userCtx = await getCurrentUserContext();
+    if (!userCtx) throw new Error('AUTH_REQUIRED: Vui lòng đăng nhập.');
+    const patch = {};
+    if (fullName !== undefined) patch.full_name = String(fullName || '').trim();
+    if (phone !== undefined) patch.phone = normalizeVNPhone(phone);
+    const { data, error } = await c.from('profiles').update(patch).eq('id', userCtx.id).select().single();
     if (error) throw error;
     return data;
   }
@@ -291,8 +354,7 @@
     return data || [];
   }
 
-  async function fetchProducts(opts = {}) {
-    const c = ensureClient();
+  function buildProductsQuery(c, opts, useDeletedAt) {
     let query = c
       .from('products')
       .select('*, categories(id, name, slug), product_images(*), product_variants(*), inventory(*)')
@@ -300,6 +362,9 @@
 
     if (!opts.includeInactive) {
       query = query.eq('status', 'active');
+      if (useDeletedAt) query = query.is('deleted_at', null);
+    } else if (!opts.includeDeleted && useDeletedAt) {
+      query = query.is('deleted_at', null);
     }
     if (opts.tag) {
       query = query.contains('tags', [opts.tag]);
@@ -320,8 +385,16 @@
     if (opts.maxPrice !== undefined && opts.maxPrice !== null && opts.maxPrice !== '') {
       query = query.lte('price', Number(opts.maxPrice));
     }
+    return query;
+  }
 
-    const { data, error } = await query;
+  async function fetchProducts(opts = {}) {
+    const c = ensureClient();
+    let { data, error } = await buildProductsQuery(c, opts, true);
+    // Graceful fallback if migration 004 (products.deleted_at) hasn't been executed on Supabase yet
+    if (error && (error.code === '42703' || /deleted_at/i.test(String(error.message || '')))) {
+      ({ data, error } = await buildProductsQuery(c, opts, false));
+    }
     if (error) throw error;
 
     let mapped = (data || []).map(mapDbProduct);
@@ -349,14 +422,80 @@
     const c = ensureClient();
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
     const col = isUuid ? 'id' : 'slug';
-    const { data, error } = await c
+    let { data, error } = await c
       .from('products')
       .select('*, categories(id, name, slug), product_images(*), product_variants(*), inventory(*)')
       .eq(col, slugOrId)
       .eq('status', 'active')
+      .is('deleted_at', null)
       .maybeSingle();
+    if (error && (error.code === '42703' || /deleted_at/i.test(String(error.message || '')))) {
+      ({ data, error } = await c
+        .from('products')
+        .select('*, categories(id, name, slug), product_images(*), product_variants(*), inventory(*)')
+        .eq(col, slugOrId)
+        .eq('status', 'active')
+        .maybeSingle());
+    }
     if (error) throw error;
     return data ? mapDbProduct(data) : null;
+  }
+
+  // ==================== Synced Server Cart (carts / cart_items) ====================
+  async function ensureCartHeader(userId) {
+    const c = ensureClient();
+    const { data: existing } = await c.from('carts').select('id').eq('user_id', userId).maybeSingle();
+    if (existing?.id) return existing.id;
+    const { data: created } = await c.from('carts').insert({ user_id: userId }).select('id').maybeSingle();
+    return created?.id || null;
+  }
+
+  async function fetchServerCart() {
+    const c = ensureClient();
+    const session = await getSession();
+    if (!session?.user) return [];
+    const { data, error } = await c
+      .from('cart_items')
+      .select('*, product_variants(id, variant_value)')
+      .eq('user_id', session.user.id);
+    if (error) return [];
+    return data || [];
+  }
+
+  async function syncCartSnapshot(cartEntries) {
+    const c = ensureClient();
+    const session = await getSession();
+    if (!session?.user) return;
+    const uid = session.user.id;
+    const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+    const validEntries = (cartEntries || []).filter((it) => isUuid(it.productId) && Number(it.quantity) > 0);
+    // Optional cart header (graceful if migration 004 not run yet)
+    let cartId = null;
+    try { cartId = await ensureCartHeader(uid); } catch { cartId = null; }
+
+    const { error: delErr } = await c.from('cart_items').delete().eq('user_id', uid);
+    if (delErr) return;
+    if (validEntries.length === 0) return;
+
+    const rows = validEntries.map((it) => ({
+      user_id: uid,
+      ...(cartId ? { cart_id: cartId } : {}),
+      product_id: it.productId,
+      variant_id: isUuid(it.variantId) ? it.variantId : null,
+      quantity: Math.min(99, Math.max(1, Math.floor(Number(it.quantity)))),
+    }));
+    await c.from('cart_items').insert(rows);
+  }
+
+  // ==================== Coupon Preview (server-side) ====================
+  async function validateCoupon(code, subtotal) {
+    const c = ensureClient();
+    const { data, error } = await c.rpc('validate_coupon', {
+      p_code: String(code || '').trim(),
+      p_subtotal: Math.max(0, Number(subtotal) || 0),
+    });
+    if (error) throw error;
+    return data;
   }
 
   // ==================== Addresses ====================
@@ -412,9 +551,9 @@
   }
 
   // ==================== Orders (strictly server RPC) ====================
-  async function createOrder({ items, recipientName, recipientPhone, shippingAddress, paymentMethod, couponCode, note, idempotencyKey }) {
+  async function createOrder({ items, recipientName, recipientPhone, shippingAddress, shippingMethod, paymentMethod, couponCode, note, idempotencyKey }) {
     const c = ensureClient();
-    const { data, error } = await c.rpc('create_order', {
+    const baseArgs = {
       p_items: items.map((it) => ({
         product_id: it.productId,
         variant_id: it.variantId || null,
@@ -427,7 +566,14 @@
       p_coupon_code: couponCode || null,
       p_note: note || '',
       p_idempotency_key: idempotencyKey || makeIdempotencyKey(),
+    };
+    let { data, error } = await c.rpc('create_order', {
+      ...baseArgs,
+      p_shipping_method: shippingMethod === 'express' ? 'express' : 'standard',
     });
+    if (error && (error.code === 'PGRST202' || /p_shipping_method/i.test(String(error.message || '')))) {
+      ({ data, error } = await c.rpc('create_order', baseArgs));
+    }
     if (error) throw error;
     return data;
   }
@@ -439,7 +585,10 @@
       .select('*, order_items(*), payments(*), order_status_history(*)')
       .order('created_at', { ascending: false });
     if (error) throw error;
-    return data || [];
+    return (data || []).map((o) => ({
+      ...o,
+      order_status_history: sortHistoryDesc(o.order_status_history),
+    }));
   }
 
   async function cancelMyOrder(orderId, reason) {
@@ -539,24 +688,26 @@
       // Ensure base inventory row exists
       const { data: existingInv } = await c.from('inventory').select('id, quantity').eq('product_id', productId).is('variant_id', null).maybeSingle();
       if (!existingInv) {
-        await c.rpc('admin_adjust_inventory', {
+        const { error: invErr } = await c.rpc('admin_adjust_inventory', {
           p_product_id: productId,
           p_variant_id: null,
           p_delta: Math.max(0, Math.floor(Number(initialStock || 0))),
           p_change_type: 'initial',
           p_note: 'Khởi tạo tồn kho sản phẩm mới',
-        }).catch(() => {});
+        });
+        if (invErr && Number(initialStock || 0) > 0) throw invErr;
       } else if (initialStock !== undefined && initialStock !== null && initialStock !== '') {
         const targetQty = Math.max(0, Math.floor(Number(initialStock)));
         const delta = targetQty - existingInv.quantity;
         if (delta !== 0) {
-          await c.rpc('admin_adjust_inventory', {
+          const { error: adjErr } = await c.rpc('admin_adjust_inventory', {
             p_product_id: productId,
             p_variant_id: null,
             p_delta: delta,
             p_change_type: 'adjustment',
             p_note: 'Cập nhật tồn kho từ form sản phẩm',
           });
+          if (adjErr) throw adjErr;
         }
       }
     }
@@ -566,8 +717,128 @@
 
   async function deleteAdminProduct(id) {
     const c = ensureClient();
-    const { error } = await c.from('products').delete().eq('id', id);
+    const { data, error } = await c.rpc('admin_soft_delete_product', { p_product_id: id });
     if (error) throw error;
+    return data;
+  }
+
+  async function toggleAdminProductStatus(id, nextStatus) {
+    const c = ensureClient();
+    const { data, error } = await c.rpc('admin_toggle_product_visibility', {
+      p_product_id: id,
+      p_status: nextStatus,
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function deleteProductVariant(variantId) {
+    const c = ensureClient();
+    const { error } = await c.from('product_variants').update({ is_active: false }).eq('id', variantId);
+    if (error) throw error;
+  }
+
+  async function fetchAllCategoriesAdmin() {
+    const c = ensureClient();
+    const { data, error } = await c.from('categories').select('*').order('sort_order', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function saveCategory({ id, name, slug, description, sort_order, is_active }) {
+    const c = ensureClient();
+    const payload = {
+      name: String(name || '').trim(),
+      slug: String(slug || '').trim().toLowerCase(),
+      description: String(description || '').trim(),
+      sort_order: Number(sort_order) || 0,
+      is_active: is_active !== false,
+    };
+    if (id) {
+      const { error } = await c.from('categories').update(payload).eq('id', id);
+      if (error) throw error;
+      return id;
+    }
+    const { data, error } = await c.from('categories').insert(payload).select('id').single();
+    if (error) throw error;
+    return data.id;
+  }
+
+  async function deleteCategory(id) {
+    const c = ensureClient();
+    const { error } = await c.from('categories').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  async function fetchCoupons() {
+    const c = ensureClient();
+    const { data, error } = await c.from('coupons').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function saveCoupon({ id, code, discount_type, discount_value, min_order_amount, max_discount_amount, usage_limit, expires_at, is_active }) {
+    const c = ensureClient();
+    const payload = {
+      code: String(code || '').trim().toUpperCase(),
+      discount_type: discount_type === 'percent' ? 'percent' : 'fixed',
+      discount_value: Math.max(1, Number(discount_value) || 1),
+      min_order_amount: Math.max(0, Number(min_order_amount) || 0),
+      max_discount_amount: max_discount_amount === '' || max_discount_amount === null ? null : Math.max(0, Number(max_discount_amount)),
+      usage_limit: usage_limit === '' || usage_limit === null ? null : Math.max(1, Math.floor(Number(usage_limit))),
+      expires_at: expires_at ? new Date(expires_at).toISOString() : null,
+      is_active: is_active !== false,
+    };
+    if (id) {
+      const { error } = await c.from('coupons').update(payload).eq('id', id);
+      if (error) throw error;
+      return id;
+    }
+    const { data, error } = await c.from('coupons').insert(payload).select('id').single();
+    if (error) throw error;
+    return data.id;
+  }
+
+  async function deleteCoupon(id) {
+    const c = ensureClient();
+    const { error } = await c.from('coupons').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  async function fetchRevenueSeries(days = 14) {
+    const c = ensureClient();
+    const { data, error } = await c.rpc('admin_get_revenue_series', { p_days: Number(days) || 14 });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
+  async function adminUpdatePaymentStatus(orderId, status, transactionCode, note) {
+    const c = ensureClient();
+    const { data, error } = await c.rpc('admin_update_payment_status', {
+      p_order_id: orderId,
+      p_status: status,
+      p_transaction_code: transactionCode || '',
+      p_note: note || '',
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function updateInventoryThreshold(inventoryId, threshold) {
+    const c = ensureClient();
+    const { error } = await c.from('inventory').update({ low_stock_threshold: Math.max(0, Math.floor(Number(threshold) || 0)) }).eq('id', inventoryId);
+    if (error) throw error;
+  }
+
+  async function fetchCustomerOrders(userId) {
+    const c = ensureClient();
+    const { data, error } = await c
+      .from('orders')
+      .select('id, order_code, total_amount, order_status, payment_status, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
   }
 
   async function fetchAdminOrders({ status, search } = {}) {
@@ -583,7 +854,10 @@
     }
     const { data, error } = await query;
     if (error) throw error;
-    return data || [];
+    return (data || []).map((o) => ({
+      ...o,
+      order_status_history: sortHistoryDesc(o.order_status_history),
+    }));
   }
 
   async function adminUpdateOrderStatus(orderId, newStatus, note) {
@@ -702,6 +976,11 @@
     mapDbProduct,
     getSession,
     signInWithGoogle,
+    signUpWithEmail,
+    signInWithEmail,
+    resetPasswordForEmail,
+    updatePassword,
+    updateProfile,
     signOut,
     getCurrentUserContext,
     onAuthStateChange,
@@ -709,6 +988,9 @@
     fetchCategories,
     fetchProducts,
     fetchProductBySlugOrId,
+    fetchServerCart,
+    syncCartSnapshot,
+    validateCoupon,
     fetchAddresses,
     saveAddress,
     setDefaultAddress,
@@ -717,16 +999,28 @@
     fetchMyOrders,
     cancelMyOrder,
     getDashboardStats,
+    fetchRevenueSeries,
     uploadProductMedia,
     saveAdminProduct,
     deleteAdminProduct,
+    toggleAdminProductStatus,
+    deleteProductVariant,
+    fetchAllCategoriesAdmin,
+    saveCategory,
+    deleteCategory,
+    fetchCoupons,
+    saveCoupon,
+    deleteCoupon,
     fetchAdminOrders,
     adminUpdateOrderStatus,
     adminConfirmPayment,
+    adminUpdatePaymentStatus,
     fetchInventory,
     adjustInventory,
+    updateInventoryThreshold,
     fetchInventoryLogs,
     fetchCustomers,
+    fetchCustomerOrders,
     setUserRole,
     updateStoreSettings,
     fetchAuditLogs,

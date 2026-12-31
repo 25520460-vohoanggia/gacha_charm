@@ -14,10 +14,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=21">
   <script src="env.js?v=2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="supabase-client.js?v=2" defer></script>
+  <script src="supabase-client.js?v=4" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#san-pham">Chuyển đến sản phẩm</a>
@@ -275,24 +275,31 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-top">
-        <a class="brand" href="#trang-chu" aria-label="Gacha Charm — Về đầu trang">
-          <span class="brand-mark" aria-hidden="true">
-            <img src="assets/icons/key.svg" width="21" height="21" alt="">
-          </span>
-          <span class="brand-name">GACHA CHARM</span>
-        </a>
+        <div class="footer-brand-col">
+          <a class="brand" href="#trang-chu" aria-label="Gacha Charm — Về đầu trang">
+            <span class="brand-mark" aria-hidden="true">
+              <img src="assets/icons/key.svg" width="21" height="21" alt="">
+            </span>
+            <span class="brand-name">GACHA CHARM</span>
+          </a>
+          <p class="footer-tagline">Móc khóa acrylic sưu tầm cho fan Game Gacha &amp; Siêu nhân.</p>
+        </div>
 
-        <p class="footer-tagline">Móc khóa cho người mê sưu tầm.</p>
+        <nav class="footer-links" aria-label="Danh mục">
+          <a class="footer-link-btn" href="category.html?cat=all">Tất cả sản phẩm</a>
+          <a class="footer-link-btn" href="category.html?cat=gacha">Game Gacha</a>
+          <a class="footer-link-btn" href="category.html?cat=hero">Siêu nhân</a>
+        </nav>
 
         <nav class="footer-links" aria-label="Liên kết hỗ trợ">
           <button type="button" class="footer-link-btn" data-info="shipping">Vận chuyển</button>
-          <button type="button" class="footer-link-btn" data-info="returns">Đổi trả</button>
+          <button type="button" class="footer-link-btn" data-info="returns">Đổi trả 7 ngày</button>
           <button type="button" class="footer-link-btn" data-info="contact">Liên hệ</button>
         </nav>
       </div>
 
       <div class="footer-bottom">
-        <p class="copyright">&copy; 2026 Gacha Charm</p>
+        <p class="copyright">&copy; 2026 Gacha Charm · COD &amp; VietQR · Đóng gói chống sốc toàn quốc.</p>
       </div>
     </div>
   </footer>
@@ -376,24 +383,17 @@
       </div>
 
       <form class="checkout-form" id="checkoutForm" hidden novalidate>
-        <div class="checkout-stepper" aria-label="Các bước đặt hàng">
-          <span class="ck-step is-active" data-ck-ind="1">1. Nhận hàng</span>
-          <span class="ck-step" data-ck-ind="2">2. Thanh toán</span>
-          <span class="ck-step" data-ck-ind="3">3. Xác nhận</span>
+        <div class="checkout-stepper checkout-stepper-6" aria-label="Các bước đặt hàng">
+          <span class="ck-step is-active" data-ck-ind="1">1. Nhận</span>
+          <span class="ck-step" data-ck-ind="2">2. Địa chỉ</span>
+          <span class="ck-step" data-ck-ind="3">3. Ship</span>
+          <span class="ck-step" data-ck-ind="4">4. Trả tiền</span>
+          <span class="ck-step" data-ck-ind="5">5. Duyệt</span>
         </div>
 
-        <!-- Step 1: Recipient + Address -->
+        <!-- Step 1: Recipient Info -->
         <div class="ck-panel" data-ck-panel="1">
-          <h3 class="checkout-heading">Thông tin &amp; địa chỉ nhận hàng</h3>
-
-          <div class="saved-addr-picker" id="savedAddrPicker">
-            <div class="saved-addr-head">
-              <span>Địa chỉ đã lưu</span>
-              <button type="button" class="link-accent-btn" id="manageAddressesFromCheckoutBtn">Quản lý sổ địa chỉ</button>
-            </div>
-            <div class="saved-addr-list" id="checkoutAddressList"></div>
-          </div>
-
+          <h3 class="checkout-heading">Bước 1: Thông tin người nhận</h3>
           <label class="field">
             <span>Họ và tên</span>
             <input type="text" name="fullName" placeholder="Nguyễn Minh Anh" required>
@@ -404,6 +404,25 @@
             <input type="tel" name="phone" placeholder="09xx xxx xxx" required>
             <small class="field-error" data-error="phone"></small>
           </label>
+          <p class="checkout-note" id="guestAddressHint" hidden>Đăng nhập tài khoản để đặt hàng an toàn, đồng bộ giỏ hàng và lưu sổ địa chỉ.</p>
+          <div class="checkout-actions">
+            <button type="button" class="btn-outline" id="backToCartBtn">Quay lại giỏ</button>
+            <button type="button" class="btn-lime" id="ckNextToAddrBtn">Tiếp: Địa chỉ →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Shipping Address -->
+        <div class="ck-panel" data-ck-panel="2" hidden>
+          <h3 class="checkout-heading">Bước 2: Địa chỉ giao hàng</h3>
+
+          <div class="saved-addr-picker" id="savedAddrPicker">
+            <div class="saved-addr-head">
+              <span>Địa chỉ đã lưu</span>
+              <button type="button" class="link-accent-btn" id="manageAddressesFromCheckoutBtn">Quản lý sổ địa chỉ</button>
+            </div>
+            <div class="saved-addr-list" id="checkoutAddressList"></div>
+          </div>
+
           <div class="field">
             <span>Tỉnh / Thành phố</span>
             <div class="combo" data-combo="checkout-province">
@@ -431,16 +450,40 @@
             <input type="checkbox" name="saveAddress" id="saveAddressOnCheckout" checked>
             <span>Lưu địa chỉ này vào sổ địa chỉ để dùng lần sau</span>
           </label>
-          <p class="checkout-note" id="guestAddressHint" hidden>Đăng nhập tài khoản Google để đặt hàng an toàn và lưu sổ địa chỉ.</p>
           <div class="checkout-actions">
-            <button type="button" class="btn-outline" id="backToCartBtn">Quay lại giỏ</button>
-            <button type="button" class="btn-lime" id="ckNextToPayBtn">Tiếp tục →</button>
+            <button type="button" class="btn-outline" id="ckBackToRecipBtn">← Quay lại</button>
+            <button type="button" class="btn-lime" id="ckNextToShipBtn">Tiếp: Vận chuyển →</button>
           </div>
         </div>
 
-        <!-- Step 2: Payment & Coupon -->
-        <div class="ck-panel" data-ck-panel="2" hidden>
-          <h3 class="checkout-heading">Thanh toán &amp; ghi chú</h3>
+        <!-- Step 3: Shipping Method -->
+        <div class="ck-panel" data-ck-panel="3" hidden>
+          <h3 class="checkout-heading">Bước 3: Phương thức vận chuyển</h3>
+          <div class="pay-method-group" role="radiogroup" aria-label="Phương thức vận chuyển">
+            <label class="pay-option is-selected">
+              <input type="radio" name="shippingMethod" value="standard" checked>
+              <div>
+                <strong>Giao hàng tiêu chuẩn (<span id="ckStdFeeLabel">25.000₫</span>)</strong>
+                <span>Dự kiến 2–5 ngày làm việc · Miễn phí từ ngưỡng freeship.</span>
+              </div>
+            </label>
+            <label class="pay-option">
+              <input type="radio" name="shippingMethod" value="express">
+              <div>
+                <strong>Giao nhanh ưu tiên (<span id="ckExpFeeLabel">40.000₫</span>)</strong>
+                <span>Đóng gói và bàn giao ưu tiên trong ngày (1–2 ngày nội thành).</span>
+              </div>
+            </label>
+          </div>
+          <div class="checkout-actions">
+            <button type="button" class="btn-outline" id="ckBackToAddrBtn">← Quay lại</button>
+            <button type="button" class="btn-lime" id="ckNextToPayBtn">Tiếp: Thanh toán →</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Payment & Coupon -->
+        <div class="ck-panel" data-ck-panel="4" hidden>
+          <h3 class="checkout-heading">Bước 4: Phương thức thanh toán</h3>
           <div class="pay-method-group" role="radiogroup" aria-label="Phương thức thanh toán">
             <label class="pay-option is-selected">
               <input type="radio" name="paymentMethod" value="cod" checked>
@@ -459,22 +502,25 @@
           </div>
           <label class="field">
             <span>Mã giảm giá (tùy chọn)</span>
-            <input type="text" name="couponCode" id="checkoutCouponInput" placeholder="vd: GACHA10K" autocomplete="off">
-            <small class="field-hint">Hệ thống backend sẽ tự kiểm tra điều kiện và tính giảm giá.</small>
+            <div class="coupon-inline-row">
+              <input type="text" name="couponCode" id="checkoutCouponInput" placeholder="vd: GACHA10K" autocomplete="off">
+              <button type="button" class="btn-outline btn-sm" id="ckApplyCouponBtn">Áp dụng</button>
+            </div>
+            <small class="field-hint" id="ckCouponFeedback">Hệ thống backend sẽ tự kiểm tra điều kiện và tính giảm giá.</small>
           </label>
           <label class="field">
             <span>Ghi chú đơn hàng (tùy chọn)</span>
             <textarea name="orderNote" id="checkoutNoteInput" rows="2" class="admin-textarea" placeholder="Lời nhắn cho shop hoặc thời gian nhận hàng..."></textarea>
           </label>
           <div class="checkout-actions">
-            <button type="button" class="btn-outline" id="ckBackToInfoBtn">← Quay lại</button>
+            <button type="button" class="btn-outline" id="ckBackToShipBtn">← Quay lại</button>
             <button type="button" class="btn-lime" id="ckNextToReviewBtn">Kiểm tra đơn →</button>
           </div>
         </div>
 
-        <!-- Step 3: Order Review & Submit -->
-        <div class="ck-panel" data-ck-panel="3" hidden>
-          <h3 class="checkout-heading">Kiểm tra lại đơn hàng</h3>
+        <!-- Step 5: Order Review & Step 6 Confirm -->
+        <div class="ck-panel" data-ck-panel="5" hidden>
+          <h3 class="checkout-heading">Bước 5: Kiểm tra &amp; xác nhận đơn</h3>
           <div class="ck-review-box" id="ckReviewBox"></div>
           <p class="checkout-note" id="ckSubmitError" role="alert" style="color:#c81e3a;font-weight:800;" hidden></p>
           <p class="checkout-note">Giá sản phẩm, phí ship, mã giảm giá và tồn kho được tính lại hoàn toàn trên server để chống sai lệch.</p>
@@ -487,7 +533,7 @@
 
       <div class="order-success" id="orderSuccess" hidden>
         <div class="success-icon" aria-hidden="true">✓</div>
-        <h3 id="orderSuccessHeading">Đã tạo đơn hàng</h3>
+        <h3 id="orderSuccessHeading">Bước 6: Đã tạo đơn hàng</h3>
         <p class="order-success-code" id="orderSuccessCode"></p>
         <p id="orderSuccessText"></p>
         <div class="vietqr-box" id="vietQrBox" hidden>
@@ -503,13 +549,23 @@
       </div>
 
       <div class="cart-footer" id="cartFooter">
+        <p class="cart-stock-warn" id="cartBlockWarn" role="alert" hidden></p>
+        <div class="coupon-inline-row cart-coupon-row">
+          <input type="text" id="cartCouponInput" placeholder="Nhập mã giảm giá (vd: GACHA10K)" autocomplete="off" aria-label="Mã giảm giá">
+          <button type="button" class="btn-outline btn-sm" id="cartApplyCouponBtn">Áp dụng</button>
+        </div>
+        <p class="field-hint" id="cartCouponStatus" hidden></p>
         <div class="shipping-progress" id="shippingProgress"></div>
         <div class="cart-total-row">
           <span>Tạm tính</span>
           <strong id="cartSubtotal">0₫</strong>
         </div>
+        <div class="cart-total-row muted-row" id="cartDiscountRow" hidden>
+          <span>Giảm giá (<span id="cartDiscountCode"></span>)</span>
+          <strong id="cartDiscountAmt" style="color:#0a7c3a;">-0₫</strong>
+        </div>
         <div class="cart-total-row muted-row">
-          <span>Phí vận chuyển</span>
+          <span>Phí vận chuyển (tiêu chuẩn)</span>
           <span id="cartShipping">25.000₫</span>
         </div>
         <div class="cart-total-row grand-total">
@@ -543,28 +599,44 @@
               </span>
             </button>
 
-            <form class="google-preview-form" id="googlePreviewForm" hidden novalidate>
-              <p class="preview-oauth-note">
-                Chưa gắn <code>GOOGLE_CLIENT_ID</code> OAuth thật. Bạn có thể nhập email Google để kiểm thử luồng tài khoản cục bộ ngay trên máy.
-              </p>
-              <label class="field">
-                <span>Tên hiển thị</span>
-                <input type="text" name="displayName" placeholder="Nguyễn Minh Anh" required>
-                <small class="field-error" data-auth-error="displayName"></small>
-              </label>
-              <label class="field">
-                <span>Email Google</span>
-                <input type="email" name="email" placeholder="ban@gmail.com" required>
-                <small class="field-error" data-auth-error="email"></small>
-              </label>
-              <div class="checkout-actions">
-                <button type="button" class="btn-outline" id="cancelGooglePreviewBtn">Hủy</button>
-                <button type="submit" class="btn-lime">Xác nhận đăng nhập</button>
+            <details class="email-auth-accordion" id="emailAuthDetails">
+              <summary class="email-auth-summary">Hoặc dùng Email &amp; Mật khẩu</summary>
+              <div class="email-auth-tabs" role="tablist">
+                <button type="button" class="admin-tab is-active" data-auth-mode="login">Đăng nhập</button>
+                <button type="button" class="admin-tab" data-auth-mode="signup">Đăng ký</button>
+                <button type="button" class="admin-tab" data-auth-mode="forgot">Quên MK</button>
               </div>
-            </form>
+              <form class="email-auth-form" id="emailAuthForm" novalidate>
+                <label class="field" id="authFullNameField" hidden>
+                  <span>Họ và tên</span>
+                  <input type="text" id="authFullNameInput" placeholder="Nguyễn Minh Anh" autocomplete="name">
+                </label>
+                <label class="field">
+                  <span>Email</span>
+                  <input type="email" id="authEmailInput" placeholder="ban@example.com" autocomplete="email" required>
+                </label>
+                <label class="field" id="authPasswordField">
+                  <span>Mật khẩu</span>
+                  <input type="password" id="authPasswordInput" placeholder="Tối thiểu 6 ký tự" autocomplete="current-password">
+                </label>
+                <p class="field-error" id="emailAuthError" role="alert"></p>
+                <p class="field-hint" id="emailAuthSuccess" style="color:#0a7c3a;font-weight:700;" hidden></p>
+                <button type="submit" class="btn-lime full-width" id="emailAuthSubmitBtn">Đăng nhập</button>
+              </form>
+            </details>
 
             <p class="auth-status-note" id="authConfigNote"></p>
           </div>
+
+          <form class="email-auth-form" id="resetPasswordForm" hidden novalidate>
+            <h3 class="checkout-heading">Đặt lại mật khẩu mới</h3>
+            <label class="field">
+              <span>Mật khẩu mới (tối thiểu 6 ký tự)</span>
+              <input type="password" id="newPasswordInput" autocomplete="new-password" required>
+            </label>
+            <p class="field-error" id="resetPasswordError" role="alert"></p>
+            <button type="submit" class="btn-lime full-width">Cập nhật mật khẩu</button>
+          </form>
 
           <div id="accountSignedInView" hidden>
             <div class="profile-card">
@@ -576,6 +648,20 @@
               </div>
               <button type="button" class="btn-outline btn-sm" id="signOutBtn">Đăng xuất</button>
             </div>
+            <details class="email-auth-accordion" id="profileEditDetails">
+              <summary class="email-auth-summary">Cập nhật thông tin cá nhân</summary>
+              <form class="email-auth-form" id="profileEditForm" novalidate>
+                <label class="field">
+                  <span>Họ và tên</span>
+                  <input type="text" id="profileEditName" required>
+                </label>
+                <label class="field">
+                  <span>Số điện thoại</span>
+                  <input type="tel" id="profileEditPhone" placeholder="09xx xxx xxx">
+                </label>
+                <button type="submit" class="btn-outline btn-sm">Lưu thông tin</button>
+              </form>
+            </details>
           </div>
 
           <a class="admin-entry-btn" id="openAdminAccountBtn" href="admin.html" hidden>
@@ -683,7 +769,7 @@
       </div>
 
       <div class="orders-footer">
-        <p class="orders-note">Cập nhật trạng thái đơn hàng trực tiếp để mô phỏng luồng vận chuyển (dữ liệu lưu trên trình duyệt).</p>
+        <p class="orders-note">Trạng thái đơn hàng &amp; thanh toán được đồng bộ trực tiếp từ hệ thống Gacha Charm (Supabase).</p>
       </div>
     </div>
   </div>
@@ -702,8 +788,8 @@
   <!-- Toast Notification -->
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="shared.js?v=4" defer></script>
-  <script src="app.js?v=14" defer></script>
+  <script src="shared.js?v=5" defer></script>
+  <script src="app.js?v=15" defer></script>
   <script src="megamenu.js?v=2" defer></script>
 </body>
 </html>

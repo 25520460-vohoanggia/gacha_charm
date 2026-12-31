@@ -536,6 +536,17 @@ function addCurrentToCart(redirectToCheckout = false) {
   const cartKey = S.makeCartKey(freshProduct.id, colorToSave);
   state.cart[cartKey] = (Number(state.cart[cartKey]) || 0) + desiredQty;
   S.saveJSON(S.STORAGE_CART, state.cart);
+  if (B?.isConfigured() && state.user?.id) {
+    const entries = Object.entries(state.cart || {})
+      .filter(([, q]) => Number(q) > 0)
+      .map(([k, q]) => {
+        const parsed = S.parseCartKey(k);
+        const prod = state.products.find((x) => x.id === parsed.productId);
+        const v = parsed.color && Array.isArray(prod?.variants) ? prod.variants.find((item) => item.name === parsed.color) : null;
+        return { productId: parsed.productId, variantId: v?.id || null, quantity: Math.floor(Number(q)) };
+      });
+    B.syncCartSnapshot(entries).catch(() => {});
+  }
   syncHeaderUI();
   setStockAlert('');
   state.qty = 1;
