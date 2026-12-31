@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=28">
   <script src="env.js?v=2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="supabase-client.js?v=4" defer></script>
@@ -41,31 +41,20 @@
 
   <main class="co-main co-main-compact" id="coMain">
     <div class="container">
-      <!-- Top Progress Bar matching exact click flow -->
+      <!-- Clean Horizontal Progress Bar -->
       <nav class="co-progress co-progress-compact" aria-label="Tiến trình đặt hàng">
-        <ol class="co-progress-list">
-          <li class="co-prog-step is-done">
-            <a href="index.html?open=cart" data-leave-guard class="co-prog-link">
-              <span class="co-prog-num">✓</span>
-              <span class="co-prog-label">Giỏ hàng</span>
-            </a>
-          </li>
-          <li class="co-prog-step is-active" data-prog-step="1">
-            <span class="co-prog-num">1</span>
-            <span class="co-prog-label">Thông tin</span>
-          </li>
-          <li class="co-prog-step" data-prog-step="2">
-            <span class="co-prog-num">2</span>
-            <span class="co-prog-label">Vận chuyển</span>
-          </li>
-          <li class="co-prog-step" data-prog-step="3">
-            <span class="co-prog-num">3</span>
-            <span class="co-prog-label">Thanh toán</span>
-          </li>
-          <li class="co-prog-step" data-prog-step="4">
-            <span class="co-prog-num">4</span>
-            <span class="co-prog-label">Xác nhận</span>
-          </li>
+        <div class="co-progress-meta">
+          <span class="co-progress-current" id="coProgCurrentText">Bước 1/4 · Thông tin</span>
+          <span class="co-progress-pct" id="coProgPercent">25%</span>
+        </div>
+        <div class="co-progress-track" id="coProgTrack" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" aria-valuetext="Bước 1 trên 4: Thông tin">
+          <span class="co-progress-fill" id="coProgFill" style="width: 25%"></span>
+        </div>
+        <ol class="co-progress-labels">
+          <li class="co-prog-label-item is-active" data-prog-step="1">Thông tin</li>
+          <li class="co-prog-label-item" data-prog-step="2">Vận chuyển</li>
+          <li class="co-prog-label-item" data-prog-step="3">Thanh toán</li>
+          <li class="co-prog-label-item" data-prog-step="4">Xác nhận</li>
         </ol>
       </nav>
 
@@ -393,6 +382,6 @@
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
   <script src="shared.js?v=5" defer></script>
-  <script src="checkout.js?v=2" defer></script>
+  <script src="checkout.js?v=3" defer></script>
 </body>
 </html>

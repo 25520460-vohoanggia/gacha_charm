@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=28">
   <script src="env.js?v=2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="supabase-client.js?v=4" defer></script>
@@ -76,7 +76,7 @@
 
   <main class="cat-page-main" id="catMain">
     <div class="container">
-      <!-- Breadcrumb (desktop) / Back Arrow (mobile) -->
+      <!-- Category Header (breadcrumb desktop, inline back arrow mobile) -->
       <nav class="pd-breadcrumb" aria-label="Đường dẫn trang">
         <a href="index.html">Trang chủ</a>
         <span aria-hidden="true">/</span>
@@ -84,19 +84,19 @@
         <span aria-hidden="true">/</span>
         <span id="catBreadcrumbName" aria-current="page">Tất cả móc khóa</span>
       </nav>
-      <div class="pd-mobile-back-wrap">
-        <button type="button" class="pd-mobile-back" id="catMobileBackBtn" aria-label="Quay lại trang trước">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M15.5 10H4.5M4.5 10L9.5 5M4.5 10L9.5 15" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </div>
 
       <!-- Minimal Category Header -->
       <section class="cat-hero">
-        <div class="cat-title-row">
-          <h1 class="cat-title" id="catTitle">Tất cả móc khóa</h1>
-          <span class="cat-count-pill" id="catCountPill">0 mẫu</span>
+        <div class="cat-title-group">
+          <button type="button" class="pd-mobile-back cat-mobile-back" id="catMobileBackBtn" aria-label="Quay lại trang trước">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M15.5 10H4.5M4.5 10L9.5 5M4.5 10L9.5 15" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="cat-title-row">
+            <h1 class="cat-title" id="catTitle">Tất cả móc khóa</h1>
+            <span class="cat-count-pill" id="catCountPill">0 mẫu</span>
+          </div>
         </div>
 
         <div class="sort-control" id="sortControl">
@@ -176,12 +176,14 @@
         <button type="button" class="close-btn" data-close="mobileMenu" aria-label="Đóng menu">&times;</button>
       </div>
       <nav class="mobile-nav-links" aria-label="Điều hướng di động">
-        <a href="index.html" class="mobile-link">Trang chủ</a>
+        <p class="mobile-nav-section-label">Khám phá</p>
+        <a href="index.html" class="mobile-link"><span>Trang chủ</span></a>
         <div class="mobile-mega-host" id="mobileMegaMenu"></div>
-        <a href="category.html?cat=all" class="mobile-link">Tất cả sản phẩm</a>
-        <a href="index.html?open=orders" class="mobile-link">Đơn hàng của tôi</a>
-        <a href="index.html?open=cart" class="mobile-link">Giỏ hàng</a>
-        <a href="index.html?open=account" class="mobile-link">Tài khoản &amp; Địa chỉ</a>
+        <a href="category.html?cat=all" class="mobile-link"><span>Tất cả sản phẩm</span></a>
+        <p class="mobile-nav-section-label">Cá nhân &amp; Giỏ hàng</p>
+        <a href="index.html?open=orders" class="mobile-link"><span>Đơn hàng của tôi</span></a>
+        <a href="index.html?open=cart" class="mobile-link"><span>Giỏ hàng</span></a>
+        <a href="index.html?open=account" class="mobile-link"><span>Tài khoản &amp; Địa chỉ</span></a>
         <a href="admin.html" class="mobile-link mobile-admin-link" id="mobileAdminBtn" hidden>
           <span class="mobile-admin-icon" aria-hidden="true">
             <img src="assets/icons/manager.svg" width="18" height="18" alt="">
@@ -221,6 +223,6 @@
 
   <script src="shared.js?v=5" defer></script>
   <script src="category.js?v=5" defer></script>
-  <script src="megamenu.js?v=2" defer></script>
+  <script src="megamenu.js?v=3" defer></script>
 </body>
 </html>

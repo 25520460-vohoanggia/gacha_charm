@@ -293,6 +293,13 @@ function renderReviewSummary() {
   `;
 }
 
+const CO_STEP_LABELS = {
+  1: 'Thông tin',
+  2: 'Vận chuyển',
+  3: 'Thanh toán',
+  4: 'Xác nhận',
+};
+
 function goToStep(nextStep) {
   state.step = Math.max(1, Math.min(4, Number(nextStep) || 1));
 
@@ -301,15 +308,31 @@ function goToStep(nextStep) {
     sec.hidden = Number(sec.dataset.coStep) !== state.step;
   });
 
-  // Update progress bar indicators
+  // Update horizontal progress bar
+  const pct = state.step * 25;
+  const label = CO_STEP_LABELS[state.step] || '';
+  const currentTextEl = document.getElementById('coProgCurrentText');
+  const pctEl = document.getElementById('coProgPercent');
+  const fillEl = document.getElementById('coProgFill');
+  const trackEl = document.getElementById('coProgTrack');
+
+  if (currentTextEl) currentTextEl.textContent = `Bước ${state.step}/4 · ${label}`;
+  if (pctEl) pctEl.textContent = `${pct}%`;
+  if (fillEl) {
+    fillEl.style.width = `${pct}%`;
+    fillEl.classList.toggle('is-complete', state.step === 4);
+  }
+  if (trackEl) {
+    trackEl.setAttribute('aria-valuenow', String(state.step));
+    trackEl.setAttribute('aria-valuetext', `Bước ${state.step} trên 4: ${label}`);
+  }
+
   document.querySelectorAll('[data-prog-step]').forEach((li) => {
     const n = Number(li.dataset.progStep);
-    const numEl = li.querySelector('.co-prog-num');
     li.classList.toggle('is-done', n < state.step);
     li.classList.toggle('is-active', n === state.step);
     if (n === state.step) li.setAttribute('aria-current', 'step');
     else li.removeAttribute('aria-current');
-    if (numEl) numEl.textContent = n < state.step ? '✓' : String(n);
   });
 
   if (state.step === 4) {

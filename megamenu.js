@@ -108,10 +108,12 @@
     mobileHost.innerHTML = Object.entries(S.MEGA_MENU_DATA)
       .map(
         ([, data]) => `
-          <details class="mobile-mega-group" open>
+          <details class="mobile-mega-group">
             <summary class="mobile-link mobile-mega-summary">
               <span>${S.escapeHTML(data.label)}</span>
-              <span class="mobile-mega-caret" aria-hidden="true">▾</span>
+              <span class="mobile-mega-caret" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
             </summary>
             <div class="mobile-mega-body">
               ${data.columns
