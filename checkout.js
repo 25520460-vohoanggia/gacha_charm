@@ -1,8 +1,13 @@
-// Gacha Charm — Dedicated Two-Column Checkout Page (checkout.js)
+// Gacha Charm — Compact 4-Step Two-Column Checkout Page (checkout.js)
+// Step 1: Recipient Info (compact 1-screen Desktop)
+// Step 2: Shipping Method
+// Step 3: Payment Method (COD / VietQR)
+// Step 4: Payment Review Screen -> "Xác nhận thanh toán" -> order-confirmation.html
 const S = window.GCShared;
 const B = window.GCBackend;
 
 const state = {
+  step: 1,
   products: S.sanitizeProducts(S.loadJSON(S.STORAGE_PRODUCTS, null)),
   shopSettings: { ...S.DEFAULT_SETTINGS, ...S.loadJSON(S.STORAGE_SETTINGS, {}) },
   rawSettings: null,
@@ -54,6 +59,7 @@ const coCodInfo = document.getElementById('coCodInfo');
 const coCodTotal = document.getElementById('coCodTotal');
 const coVietQrPreview = document.getElementById('coVietQrPreview');
 const coBankReadyNote = document.getElementById('coBankReadyNote');
+const coReviewSummary = document.getElementById('coReviewSummary');
 
 const coSummaryToggle = document.getElementById('coSummaryToggle');
 const coSummaryBody = document.getElementById('coSummaryBody');
@@ -71,20 +77,16 @@ const coDiscountCode = document.getElementById('coDiscountCode');
 const coDiscountAmt = document.getElementById('coDiscountAmt');
 const coGrandTotal = document.getElementById('coGrandTotal');
 const coSubmitError = document.getElementById('coSubmitError');
-const coSubmitBtn = document.getElementById('coSubmitBtn');
+const coConfirmPayBtn = document.getElementById('coConfirmPayBtn');
+const coSideActionBtn = document.getElementById('coSideActionBtn');
 
 const coMobileBar = document.getElementById('coMobileBar');
 const coMobileTotal = document.getElementById('coMobileTotal');
-const coMobileSubmitBtn = document.getElementById('coMobileSubmitBtn');
+const coMobileActionBtn = document.getElementById('coMobileActionBtn');
 
-const progStepInfo = document.getElementById('progStepInfo');
-const progStepPay = document.getElementById('progStepPay');
-
-// Leave guard modal
 const coLeaveOverlay = document.getElementById('coLeaveOverlay');
 let pendingLeaveHref = '';
 
-// Helpers
 function getShippingFee() {
   const n = Number(state.shopSettings.shippingFee);
   return Number.isFinite(n) && n >= 0 ? n : 25000;
@@ -130,7 +132,7 @@ function loadVNLocations() {
   return state.vnPromise;
 }
 
-// Province & Ward Searchable Comboboxes
+// Searchable Province & Ward Comboboxes
 function setupLocationCombo() {
   const pWrap = document.querySelector('[data-combo="co-province"]');
   const wWrap = document.querySelector('[data-combo="co-ward"]');
@@ -146,7 +148,7 @@ function setupLocationCombo() {
     const enabled = Boolean(selectedProvince);
     coWardInput.disabled = !enabled;
     wToggle.disabled = !enabled;
-    coWardInput.placeholder = enabled ? 'Tìm hoặc chọn phường / xã' : 'Chọn tỉnh / thành phố trước';
+    coWardInput.placeholder = enabled ? 'Tìm phường / xã' : 'Chọn tỉnh trước';
   };
 
   function renderOptions(list, inp, items, cur, onPick) {
@@ -239,23 +241,14 @@ function setupLocationCombo() {
 }
 const locationCombo = setupLocationCombo();
 
-function markDirty() {
-  state.isDirty = true;
-}
-
+function markDirty() { state.isDirty = true; }
 function setFieldError(name, msg) {
   const el = document.querySelector(`[data-co-error="${name}"]`);
   if (el) el.textContent = msg || '';
 }
 
-function clearErrors() {
+function validateStep1() {
   ['fullName', 'phone', 'email', 'province', 'ward', 'detail'].forEach((f) => setFieldError(f, ''));
-  coSubmitError.hidden = true;
-  coSubmitError.textContent = '';
-}
-
-function validateForm() {
-  clearErrors();
   const fullName = coFullName.value.trim();
   const phone = coPhone.value.trim();
   const email = coEmail.value.trim();
@@ -263,23 +256,79 @@ function validateForm() {
   const detail = coDetail.value.trim();
 
   const errs = {
-    fullName: fullName.length < 2 ? 'Vui lòng nhập họ và tên người nhận.' : '',
-    phone: !B.isValidVNPhone(phone) ? 'Số điện thoại Việt Nam chưa hợp lệ (vd: 0912345678).' : '',
-    email: email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Email chưa đúng định dạng.' : '',
-    province: !province ? 'Vui lòng chọn tỉnh / thành phố.' : '',
-    ward: !ward ? 'Vui lòng chọn phường / xã.' : '',
-    detail: detail.length < 3 ? 'Vui lòng điền số nhà, tên đường / vị trí nhận hàng.' : '',
+    fullName: fullName.length < 2 ? 'Vui lòng nhập họ tên.' : '',
+    phone: !B.isValidVNPhone(phone) ? 'SĐT VN chưa hợp lệ.' : '',
+    email: email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Email chưa đúng.' : '',
+    province: !province ? 'Chọn tỉnh / TP.' : '',
+    ward: !ward ? 'Chọn phường / xã.' : '',
+    detail: detail.length < 3 ? 'Nhập số nhà, đường.' : '',
   };
 
   Object.entries(errs).forEach(([k, v]) => setFieldError(k, v));
   const firstBad = Object.entries(errs).find(([, v]) => Boolean(v));
   if (firstBad) {
     const map = { fullName: coFullName, phone: coPhone, email: coEmail, province: coProvinceInput, ward: coWardInput, detail: coDetail };
-    map[firstBad[0]]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     map[firstBad[0]]?.focus?.();
     return false;
   }
   return true;
+}
+
+function renderReviewSummary() {
+  const { province, ward } = locationCombo.getValue();
+  const addr = composeAddress({ detail: coDetail.value.trim(), ward, district: coDistrict.value.trim(), province });
+  const shipText = state.shippingMethod === 'express' ? 'Giao nhanh ưu tiên (1–2 ngày)' : 'Giao hàng tiêu chuẩn (2–5 ngày)';
+  const payText = state.paymentMethod === 'vietqr' ? 'Chuyển khoản ngân hàng (VietQR)' : 'Thanh toán khi nhận hàng (COD)';
+  coReviewSummary.innerHTML = `
+    <div class="co-rev-card">
+      <h4>Người nhận &amp; địa chỉ</h4>
+      <p><strong>${S.escapeHTML(coFullName.value.trim())}</strong> · ${S.escapeHTML(coPhone.value.trim())}${coEmail.value.trim() ? ` · ${S.escapeHTML(coEmail.value.trim())}` : ''}</p>
+      <p>${S.escapeHTML(addr)}${coNote.value.trim() ? `<br><small>Ghi chú: ${S.escapeHTML(coNote.value.trim())}</small>` : ''}</p>
+    </div>
+    <div class="co-rev-card">
+      <h4>Vận chuyển &amp; thanh toán</h4>
+      <p><strong>Vận chuyển:</strong> ${shipText}</p>
+      <p><strong>Thanh toán:</strong> ${payText}</p>
+    </div>
+  `;
+}
+
+function goToStep(nextStep) {
+  state.step = Math.max(1, Math.min(4, Number(nextStep) || 1));
+
+  // Toggle visible step card on left
+  document.querySelectorAll('[data-co-step]').forEach((sec) => {
+    sec.hidden = Number(sec.dataset.coStep) !== state.step;
+  });
+
+  // Update progress bar indicators
+  document.querySelectorAll('[data-prog-step]').forEach((li) => {
+    const n = Number(li.dataset.progStep);
+    const numEl = li.querySelector('.co-prog-num');
+    li.classList.toggle('is-done', n < state.step);
+    li.classList.toggle('is-active', n === state.step);
+    if (n === state.step) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+    if (numEl) numEl.textContent = n < state.step ? '✓' : String(n);
+  });
+
+  if (state.step === 4) {
+    renderReviewSummary();
+  }
+  renderSummary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function advanceStep() {
+  if (state.step === 1) {
+    loadVNLocations().then(() => {
+      if (validateStep1()) goToStep(2);
+    });
+    return;
+  }
+  if (state.step === 2) { goToStep(3); return; }
+  if (state.step === 3) { goToStep(4); return; }
+  if (state.step === 4) { coForm.requestSubmit(); }
 }
 
 function renderSavedAddresses() {
@@ -289,12 +338,13 @@ function renderSavedAddresses() {
   }
   coSavedAddrWrap.hidden = false;
   coSavedAddrList.innerHTML = state.addresses
+    .slice(0, 3)
     .map((a) => {
       const active = a.id === state.selectedAddrId;
       return `
         <button type="button" class="saved-addr-option ${active ? 'is-selected' : ''}" data-pick-addr="${S.escapeHTML(a.id)}">
-          <strong>${S.escapeHTML(a.label || 'Nhà riêng')}</strong> · ${S.escapeHTML(a.recipient_name)} (${S.escapeHTML(a.phone)})<br>
-          ${S.escapeHTML([a.detail, a.ward, a.province].filter(Boolean).join(', '))}
+          <strong>${S.escapeHTML(a.label || 'Nhà riêng')}</strong> · ${S.escapeHTML(a.recipient_name)}<br>
+          ${S.escapeHTML(a.ward || '')}, ${S.escapeHTML(a.province || '')}
         </button>
       `;
     })
@@ -360,7 +410,7 @@ function renderSummary() {
       return `
         <div class="co-item-row ${invalid ? 'is-invalid' : ''}">
           <div class="co-item-thumb" style="background:${S.escapeHTML(product.bg)}">
-            <img src="${S.escapeHTML(product.image)}" width="60" height="60" alt="${S.escapeHTML(product.name)}">
+            <img src="${S.escapeHTML(product.image)}" width="56" height="56" alt="${S.escapeHTML(product.name)}">
             <span class="co-item-qty-pill">${qty}</span>
           </div>
           <div class="co-item-meta">
@@ -379,32 +429,31 @@ function renderSummary() {
     return stock === 0 || S.getProductQtyInCart(state.cart, product.id) > stock;
   });
   if (hasStockIssue) {
-    coStockWarn.textContent = 'Một số sản phẩm trong giỏ đã hết hàng hoặc vượt tồn kho. Vui lòng quay lại giỏ hàng điều chỉnh.';
+    coStockWarn.textContent = 'Có sản phẩm hết hàng hoặc vượt tồn kho. Vui lòng quay lại giỏ hàng điều chỉnh.';
     coStockWarn.hidden = false;
   } else {
     coStockWarn.hidden = true;
   }
 
-  const ctaLabel = state.paymentMethod === 'vietqr' ? 'Đặt hàng & Lấy mã VietQR' : 'Xác nhận đặt hàng (COD)';
-  coSubmitBtn.disabled = hasStockIssue || state.isSubmitting;
-  coMobileSubmitBtn.disabled = hasStockIssue || state.isSubmitting;
-  coSubmitBtn.textContent = state.isSubmitting ? 'Đang tạo đơn hàng...' : ctaLabel;
-  coMobileSubmitBtn.textContent = state.isSubmitting ? 'Đang xử lý...' : 'Đặt hàng';
+  const sideLabel = state.isSubmitting
+    ? 'Đang xử lý...'
+    : state.step === 4
+      ? 'Xác nhận thanh toán'
+      : 'Tiếp tục →';
 
-  // Payment preview toggle
+  coSideActionBtn.textContent = sideLabel;
+  coSideActionBtn.disabled = hasStockIssue || state.isSubmitting;
+  coMobileActionBtn.textContent = sideLabel;
+  coMobileActionBtn.disabled = hasStockIssue || state.isSubmitting;
+  coConfirmPayBtn.textContent = state.isSubmitting ? 'Đang xử lý...' : 'Xác nhận thanh toán';
+  coConfirmPayBtn.disabled = hasStockIssue || state.isSubmitting;
+
   coCodInfo.hidden = state.paymentMethod !== 'cod';
   coVietQrPreview.hidden = state.paymentMethod !== 'vietqr';
   const hasBank = Boolean(state.rawSettings?.vietqr_bank_id && state.rawSettings?.vietqr_account_no);
   coBankReadyNote.textContent = hasBank
-    ? `Ngân hàng nhận: ${state.rawSettings.vietqr_bank_name || state.rawSettings.vietqr_bank_id} — sẵn sàng tạo mã QR thật theo mã đơn.`
-    : 'Lưu ý: Cửa hàng chưa cấu hình số tài khoản VietQR trong Admin → Cài đặt (bạn vẫn có thể chọn COD).';
-}
-
-function updateProgressHighlight() {
-  const isPayFocus = state.paymentMethod === 'vietqr';
-  progStepInfo.classList.toggle('is-done', isPayFocus);
-  progStepInfo.classList.toggle('is-active', !isPayFocus);
-  progStepPay.classList.toggle('is-active', isPayFocus);
+    ? `Ngân hàng nhận: ${state.rawSettings.vietqr_bank_name || state.rawSettings.vietqr_bank_id} · Sẽ hiển thị mã QR thật ngay sau khi bấm xác nhận.`
+    : 'Lưu ý: Cửa hàng chưa cấu hình số tài khoản VietQR trong Admin → Cài đặt.';
 }
 
 async function applyCoupon() {
@@ -449,8 +498,10 @@ async function applyCoupon() {
 async function handleSubmit(e) {
   e.preventDefault();
   if (state.isSubmitting) return;
+  if (state.step < 4) { advanceStep(); return; }
+
   await loadVNLocations();
-  if (!validateForm()) return;
+  if (!validateStep1()) { goToStep(1); return; }
 
   if (!B?.isConfigured()) {
     coSubmitError.textContent = 'Chưa cấu hình Supabase backend. Không thể tạo đơn hàng thật.';
@@ -458,17 +509,14 @@ async function handleSubmit(e) {
     return;
   }
   if (!state.user) {
-    coSubmitError.textContent = 'Vui lòng đăng nhập tài khoản trước khi xác nhận đặt hàng.';
+    coSubmitError.textContent = 'Vui lòng đăng nhập tài khoản trước khi xác nhận thanh toán.';
     coSubmitError.hidden = false;
     coAuthBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
 
   const entries = getCartEntries();
-  if (entries.length === 0) {
-    renderSummary();
-    return;
-  }
+  if (entries.length === 0) { renderSummary(); return; }
 
   state.isSubmitting = true;
   renderSummary();
@@ -517,7 +565,6 @@ async function handleSubmit(e) {
       idempotencyKey: state.idempotencyKey,
     });
 
-    // Clear cart & dirty guard before redirecting to dedicated Order Confirmation page
     state.isDirty = false;
     state.cart = {};
     S.saveJSON(S.STORAGE_CART, state.cart);
@@ -576,19 +623,35 @@ async function bootstrap() {
     coAuthBanner.hidden = false;
   }
 
-  // Collapse order summary accordion initially on small mobile screens
   if (window.matchMedia('(max-width: 960px)').matches) {
     coSummaryBody.hidden = true;
     coSummaryToggle.setAttribute('aria-expanded', 'false');
   }
 
   coLoading.hidden = true;
-  renderSummary();
+  goToStep(1);
 }
 
 // Event Listeners
 coForm.addEventListener('submit', handleSubmit);
-coMobileSubmitBtn.addEventListener('click', () => coForm.requestSubmit());
+coSideActionBtn.addEventListener('click', advanceStep);
+coMobileActionBtn.addEventListener('click', advanceStep);
+
+coForm.addEventListener('click', (e) => {
+  const next = e.target.closest('[data-next-step]');
+  if (next) {
+    const target = Number(next.dataset.nextStep);
+    if (state.step === 1) {
+      loadVNLocations().then(() => { if (validateStep1()) goToStep(target); });
+    } else {
+      goToStep(target);
+    }
+    return;
+  }
+  const prev = e.target.closest('[data-prev-step]');
+  if (prev) goToStep(Number(prev.dataset.prevStep));
+});
+
 coApplyCouponBtn.addEventListener('click', applyCoupon);
 coCouponInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); }
@@ -607,7 +670,6 @@ coForm.addEventListener('change', (e) => {
   if (e.target.name === 'paymentMethod') {
     state.paymentMethod = e.target.value === 'vietqr' ? 'vietqr' : 'cod';
     document.querySelectorAll('[data-pay-card]').forEach((c) => c.classList.toggle('is-selected', c.dataset.payCard === state.paymentMethod));
-    updateProgressHighlight();
     renderSummary();
   }
 });
@@ -626,21 +688,14 @@ coSummaryToggle.addEventListener('click', () => {
 });
 
 document.getElementById('coGoogleSignInBtn').addEventListener('click', () => {
-  if (!B?.isConfigured()) {
-    showToast('Chưa kết nối Supabase backend.', true);
-    return;
-  }
+  if (!B?.isConfigured()) { showToast('Chưa kết nối Supabase backend.', true); return; }
   B.signInWithGoogle(window.location.href).catch((e) => showToast(B.friendlyError(e), true));
 });
 
 // Unsaved-changes guard
 window.addEventListener('beforeunload', (e) => {
-  if (state.isDirty && !state.isSubmitting) {
-    e.preventDefault();
-    e.returnValue = '';
-  }
+  if (state.isDirty && !state.isSubmitting) { e.preventDefault(); e.returnValue = ''; }
 });
-
 document.querySelectorAll('[data-leave-guard]').forEach((link) => {
   link.addEventListener('click', (e) => {
     if (!state.isDirty || state.isSubmitting) return;
@@ -649,7 +704,6 @@ document.querySelectorAll('[data-leave-guard]').forEach((link) => {
     coLeaveOverlay.hidden = false;
   });
 });
-
 document.getElementById('coLeaveCloseBtn').addEventListener('click', () => { coLeaveOverlay.hidden = true; });
 document.getElementById('coLeaveStayBtn').addEventListener('click', () => { coLeaveOverlay.hidden = true; });
 document.getElementById('coLeaveConfirmBtn').addEventListener('click', () => {

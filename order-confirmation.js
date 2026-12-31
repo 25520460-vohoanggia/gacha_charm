@@ -52,19 +52,17 @@ function renderOrder(order, settings) {
   }
 
   const icon = document.getElementById('ocIcon');
-  icon.textContent = isWaitingVietQr ? '⏳' : '✓';
+  icon.textContent = '✓';
   icon.className = isWaitingVietQr ? 'oc-icon is-pending' : 'oc-icon is-success';
 
   const badge = document.getElementById('ocStatusBadge');
-  badge.textContent = statusMeta.label;
+  badge.textContent = isWaitingVietQr ? `${statusMeta.label} · ${payMeta.label}` : statusMeta.label;
   badge.className = `order-status ${statusMeta.className}`;
 
-  document.getElementById('ocTitle').textContent = isWaitingVietQr
-    ? 'Đơn hàng đang chờ thanh toán VietQR'
-    : 'Đã xác nhận tạo đơn hàng!';
+  document.getElementById('ocTitle').textContent = 'Đặt hàng thành công, cảm ơn quý khách!';
   document.getElementById('ocSubtitle').textContent = isWaitingVietQr
-    ? 'Đơn hàng đã được giữ trên hệ thống. Vui lòng chuyển khoản theo mã QR bên dưới để hoàn tất.'
-    : `Cảm ơn ${order.recipient_name}! Gacha Charm sẽ sớm đóng gói và giao hàng tới bạn.`;
+    ? `Quý khách vui lòng quét mã VietQR bên dưới để chuyển khoản cho đơn #${order.order_code}. Trạng thái thanh toán giữ "Chờ thanh toán" đến khi cửa hàng xác nhận.`
+    : `Cảm ơn ${order.recipient_name}! Gacha Charm sẽ sớm đóng gói và giao hàng tới quý khách.`;
 
   document.getElementById('ocOrderCode').textContent = `#${order.order_code}`;
   document.getElementById('ocCopyCodeBtn').onclick = () => copyText(order.order_code, 'mã đơn');

@@ -5868,6 +5868,121 @@ a.product-title-btn {
   .oc-title { font-size: 20px; }
 }
 
+/* Compact Step-by-Step Checkout Overrides (fits Step 1 inside 1 desktop screen!) */
+.co-main-compact {
+  padding: 14px 0 48px;
+}
+
+.co-progress-compact {
+  margin-bottom: 14px;
+}
+
+.co-progress-compact .co-progress-list {
+  padding: 9px 14px;
+}
+
+.co-auth-compact {
+  padding: 9px 14px;
+  gap: 8px;
+}
+
+.co-card-compact {
+  padding: 16px 18px;
+  gap: 10px;
+}
+
+.co-card-compact .co-card-head {
+  padding-bottom: 8px;
+}
+
+.co-saved-compact {
+  padding: 8px 10px;
+  gap: 6px;
+}
+
+.co-saved-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 6px;
+}
+
+.co-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.co-field-sm {
+  gap: 3px;
+}
+
+.co-field-sm span {
+  font-size: 12px;
+}
+
+.co-field-sm input,
+.co-field-sm .combo-input {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.co-field-sm .field-error {
+  font-size: 11px;
+  min-height: 13px;
+}
+
+.co-step-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(17, 17, 17, 0.14);
+}
+
+.co-next-btn {
+  min-width: 180px;
+  min-height: 44px;
+}
+
+.co-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.co-rev-card {
+  background: var(--bg);
+  border: var(--border-sm) solid var(--ink);
+  border-radius: var(--radius-ctrl);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.co-rev-card h4 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.co-rev-card p {
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .co-form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .co-form-grid-3,
+  .co-review-grid { grid-template-columns: 1fr; }
+  .co-step-actions { flex-wrap: wrap; }
+  .co-next-btn { flex: 1; min-width: 140px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
